@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venom Apparel Admin</title>
+<link rel="stylesheet" href="apparel.css">
+</head>
+<body>
+<header>
+<a href="/admin.html">← Main Admin</a>
+<a href="/apparel.html">Apparel Store</a>
+</header>
+
+<main>
+<p class="muted">WESLACO VENOM MANAGEMENT</p>
+<h1>APPAREL ADMIN</h1>
+
+<form id="login">
+<label>Admin Email
+<input name="email" type="email" required>
+</label>
+<label>Password
+<input name="password" type="password" required>
+</label>
+<button>Sign In</button>
+</form>
+
+<p id="notice" role="status"></p>
+
+<section id="dashboard" hidden>
+<button id="refresh">Refresh Orders</button>
+<button id="logout">Sign Out</button>
+<h2>Order Summary</h2>
+<div id="summary"></div>
+<h2>Customer Orders</h2>
+<div id="orders"></div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL='https://szekcsktehivlooxkzdi.supabase.co';
+const SUPABASE_KEY='sb_publishable_THnA7C6l6BITM49xBfZrtQ_NU9sA3M8';
+
+const $=id=>document.getElementById(id);
+let token='';
+
+const money=n=>'$'+(n/100).toFixed(2);
+
+async function api(method='GET',body){
+const r=await fetch('/.netlify/functions/apparel-admin',{
+method,
+headers:{
+Authorization:'Bearer '+token,
+'Content-Type':'application/json'
+},
+body:body?JSON.stringify(body):undefined
+});
+
+const d=await r.json();
+if(!r.ok)throw Error(d.error||'Request failed');
+return d;
+}
+
+$('login').onsubmit=async e=>{
+e.preventDefault();
+$('notice').textContent='Signing in...';
+
+try{
+const credentials=Object.fromEntries(new FormData(e.target));
+
+const r=await fetch(
+SUPABASE_URL+'/auth/v1/token?grant_type=password',{
+method:'POST',
+headers:{
+apikey:SUPABASE_KEY,
+'Content-Type':'application/json'
+},
+body:JSON.stringify(credentials)
+});
+
+const d=await r.json();
+
+if(!r.ok||!d.access_token)
+throw Error('Invalid login');
+
+token=d.access_token;
+await load();
+
+$('login').reset();
+$('login').hidden=true;
+$('dashboard').hidden=false;
+$('notice').textContent='Signed in';
+
+}catch(err){
+token='';
+$('notice').textContent=err.message;
+}
+};
+
+async function load(){
+const {orders}=await api();
+
+const paid=orders.filter(o=>
+['paid','fulfilled'].includes(o.status));
+
+$('summary').textContent=
+'Total orders: '+orders.length+
+' | Pending: '+orders.filter(o=>o.status==='pending').length+
+' | Paid revenue: '+money(paid.reduce((n,o)=>n+o.total_cents,0));
+
+$('orders').replaceChildren();
+
+for(const o of orders){
+const card=document.createElement('article');
+card.style.marginBottom='16px';
+
+function line(text){
+const p=document.createElement('p');
+p.textContent=text;
+card.append(p);
+}
+
+const h=document.createElement('h3');
+h.textContent=o.customer;
+card.append(h);
+
+line('Order ID: '+o.id);
+line('Date: '+new Date(o.created_at).toLocaleString());
+line('Email: '+o.email);
+line('Phone: '+o.phone);
+line('Payment: '+o.payment_method);
+line('Total: '+money(o.total_cents));
+
+for(const i of o.items){
+line(i.name+' | '+i.color+' | '+i.kind+
+' | '+i.group+' '+i.size+' × '+i.qty);
+}
+
+const select=document.createElement('select');
+
+for(const s of ['pending','paid','fulfilled','cancelled']){
+select.add(new Option(s.toUpperCase(),s));
+}
+
+select.value=o.status;
+
+const save=document.createElement('button');
+save.textContent='Update Status';
+
+save.onclick=async()=>{
+save.disabled=true;
+try{
+await api('POST',{id:o.id,status:select.value});
+await load();
+$('notice').textContent='Order updated';
+}catch(err){
+$('notice').textContent=err.message;
+}finally{
+save.disabled=false;
+}
+};
+
+card.append(select,save);
+$('orders').append(card);
+}
+}
+
+$('refresh').onclick=async()=>{
+try{
+await load();
+$('notice').textContent='Orders refreshed';
+}catch(err){
+$('notice').textContent=err.message;
+}
+};
+
+$('logout').onclick=()=>{
+token='';
+$('orders').replaceChildren();
+$('summary').textContent='';
+$('dashboard').hidden=true;
+$('login').hidden=false;
+$('notice').textContent='Signed out';
+};
+</script>
+</body>
+</html>
