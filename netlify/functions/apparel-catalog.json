@@ -1,0 +1,15 @@
+[
+  {"id":"signature","name":"Signature Back Print","kind":"Crewnecks","color":"Black","image":"assets/apparel/signature.webp","youth":35,"adult":40},
+  {"id":"classic-white-crew","name":"Classic Football","kind":"Crewnecks","color":"White","image":"assets/apparel/classic-white-crew.webp","youth":35,"adult":40},
+  {"id":"classic-black-hood","name":"Classic Football","kind":"Hoodies","color":"Black","image":"assets/apparel/classic-black-hood.webp","youth":40,"adult":45},
+  {"id":"classic-black-crew","name":"Classic Football","kind":"Crewnecks","color":"Black","image":"assets/apparel/classic-black-crew.webp","youth":35,"adult":40},
+  {"id":"classic-white-hood","name":"Classic Football","kind":"Hoodies","color":"White","image":"assets/apparel/classic-white-hood.webp","youth":40,"adult":45},
+  {"id":"classic-white-tee","name":"Classic Football","kind":"T-shirts","color":"White","image":"assets/apparel/classic-white-tee.webp","youth":25,"adult":25},
+  {"id":"classic-black-tee","name":"Classic Football","kind":"T-shirts","color":"Black","image":"assets/apparel/classic-black-tee.webp","youth":25,"adult":25},
+  {"id":"varsity-crew","name":"Vintage Varsity","kind":"Crewnecks","color":"Purple","image":"assets/apparel/varsity-crew.webp","youth":35,"adult":40},
+  {"id":"varsity-tee","name":"Vintage Varsity","kind":"T-shirts","color":"Purple","image":"assets/apparel/varsity-tee.webp","youth":25,"adult":25},
+  {"id":"varsity-hood","name":"Vintage Varsity","kind":"Hoodies","color":"Purple","image":"assets/apparel/varsity-hood.webp","youth":40,"adult":45},
+  {"id":"heritage-crew","name":"Heritage","kind":"Crewnecks","color":"Cream","image":"assets/apparel/heritage-crew.webp","youth":35,"adult":40},
+  {"id":"heritage-hood","name":"Heritage","kind":"Hoodies","color":"Cream","image":"assets/apparel/heritage-hood.webp","youth":40,"adult":45},
+  {"id":"heritage-tee","name":"Heritage","kind":"T-shirts","color":"Cream","image":"assets/apparel/heritage-tee.webp","youth":25,"adult":25}
+]
