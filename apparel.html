@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venom Apparel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&amp;family=Rajdhani:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="apparel.css">
+
+<body class="store">
+<header>
+<a href="/">← Weslaco Venom</a>
+<a href="#cart">Cart (0)</a>
+</header>
+
+<main>
+<p class="muted">OFFICIAL WESLACO VENOM FOOTBALL</p>
+<h1>REP THE VENOM.</h1>
+<p>Shop the official apparel collection.</p>
+
+<aside class="pickup">
+<strong>PREORDER ONLY — NOT AVAILABLE FOR IMMEDIATE PICKUP</strong>
+<p>Apparel is ordered in advance and requires production time. Please wait for pickup notification before coming to collect your order.</p>
+<strong>LOCAL PICKUP ONLY</strong>
+<p>All apparel orders are for local pickup in Weslaco, Texas. Shipping and delivery are not available.</p>
+</aside>
+
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="products"></div>
+
+<h2 id="cart">Your cart</h2>
+<section>
+<div id="lines"></div>
+<h3 id="total"></h3>
+
+<form id="order">
+<label>Name
+<input name="customer" required maxlength="120">
+</label>
+
+<label>Email
+<input name="email" type="email" required>
+</label>
+
+<label>Phone
+<input name="phone" type="tel" required>
+</label>
+
+<label>Payment method
+<select name="payment_method">
+<option value="cashapp">Cash App</option>
+<option value="zelle">Zelle</option>
+</select>
+</label>
+
+<p>Submit your preorder to see the exact amount, payment QR code and instructions for Zelle or Cash App. Payment is verified manually; no need to contact us to confirm payment.</p>
+
+<p><strong>Fulfillment: Local pickup only.</strong> Pickup details will be provided when your order is ready.</p>
+
+<label class="pickup-confirm">
+<input type="checkbox" required>
+I understand this is a preorder, apparel is not immediately available, and I must wait for pickup notification. Local pickup only; no shipping or delivery.
+</label>
+
+<button>Place preorder</button>
+</form>
+
+<p id="notice" role="status"></p>
+<div id="payment" hidden></div>
+</section>
+</main>
+
+<script src="apparel-catalog.js"></script>
+<script src="apparel.js"></script>
+</body>
+</html>
