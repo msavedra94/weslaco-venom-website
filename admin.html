@@ -89,9 +89,20 @@ const filter=document.getElementById('divisionFilter'),previous=filter.value;fil
 function filteredPlayers(){const term=document.getElementById('search').value.toLowerCase().trim(),division=document.getElementById('divisionFilter').value,status=document.getElementById('statusFilter').value;return allPlayers().filter(p=>{const matchesTerm=(String(p.player_name||'')+' '+String(p.guardian_name||'')+' '+String(p.guardian_email||'')).toLowerCase().includes(term);return matchesTerm&&(!division||p.division_id===division)&&(status?p.status===status:active(p));});}
 function addCell(row,value){const cell=document.createElement('td');cell.textContent=value??'—';row.append(cell);return cell;}
 function renderPlayers(){const body=document.getElementById('players');body.replaceChildren();const players=filteredPlayers();if(!players.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=10;cell.textContent='No matching registrations.';row.append(cell);body.append(row);return;}
-for(const p of players){const row=document.createElement('tr');for(const value of [p.player_name,p.division_name,p.player_birthdate,p.guardian_name,p.guardian_email,p.guardian_phone])addCell(row,value||'—');const statusCell=document.createElement('td'),badge=document.createElement('span');badge.className='status '+p.status;badge.textContent=paymentStatus(p);statusCell.append(badge);row.append(statusCell);addCell(row,formatDate(p.created_at));addCell(row,p.status==='paid'?(String(p.payment_method||'Not recorded').toUpperCase()+' • '+formatDate(p.paid_at)):'—');
+for(const p of players){const row=document.createElement('tr');for(const value of [p.player_name,p.division_name,p.player_birthdate,p.guardian_name])addCell(row,value||'—');const emailCell=addCell(row,p.guardian_email||'—');if(active(p)){const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Edit Email';edit.style.cssText='display:block;margin-top:8px;padding:8px 10px;font-size:12px;white-space:nowrap';edit.disabled=busy;edit.setAttribute('aria-label','Edit email for '+p.player_name);edit.onclick=()=>editEmail(p);emailCell.append(edit);}addCell(row,p.guardian_phone||'—');const statusCell=document.createElement('td'),badge=document.createElement('span');badge.className='status '+p.status;badge.textContent=paymentStatus(p);statusCell.append(badge);row.append(statusCell);addCell(row,formatDate(p.created_at));addCell(row,p.status==='paid'?(String(p.payment_method||'Not recorded').toUpperCase()+' • '+formatDate(p.paid_at)):'—');
 const actions=document.createElement('td');if(p.status==='reserved'){const group=document.createElement('div');group.className='actions';const pay=document.createElement('button');pay.textContent='Mark as Paid';pay.disabled=busy;pay.onclick=()=>markPaid(p);const cancel=document.createElement('button');cancel.textContent='Cancel';cancel.className='danger';cancel.disabled=busy;cancel.onclick=()=>cancelRegistration(p);group.append(pay,cancel);actions.append(group);}else actions.textContent='—';row.append(actions);body.append(row);}}
 async function adminAction(payload){if(busy)return;busy=true;renderPlayers();notice.textContent='Saving changes...';try{const response=await fetch('/.netlify/functions/admin-actions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+accessToken},body:JSON.stringify(payload)});let data;try{data=await response.json()}catch{throw Error('Unable to read server response.')}if(response.status===401||response.status===403){showLogin(data.error||'Please log in again.');return;}if(!response.ok)throw Error(data.error||'Unable to save changes.');await loadDashboard();notice.textContent=data.message||'Changes saved.';}catch(error){notice.textContent=error.message;}finally{busy=false;if(!dashboard.classList.contains('hidden'))renderPlayers();}}
+async function editEmail(p){
+  if(busy||commBusy||!active(p))return;
+  const entered=window.prompt('Correct parent/guardian email for '+p.player_name+':',p.guardian_email||'');
+  if(entered===null)return;
+  const address=entered.trim().toLowerCase();
+  if(!address||address.length>254||!/^([^\s@]+)@([^\s@]+\.[^\s@]+)$/.test(address)){notice.textContent='Enter a valid email address.';return;}
+  if(address===p.guardian_email){notice.textContent='Email address is unchanged.';return;}
+  if(!window.confirm('Save this email for '+p.player_name+'?\n\n'+(p.guardian_email||'(No email)')+' → '+address+'\n\nOnly this registration will be changed. Verify the new address with the parent.'))return;
+  clearComm();
+  await adminAction({action:'edit_email',id:p.id,guardian_email:address,expected_email:p.guardian_email??null,confirm:'EDIT EMAIL'});
+}
 async function markPaid(p){const choice=window.prompt('Payment method for '+p.player_name+'? Type ZELLE or CASH:');if(choice===null)return;const method=choice.trim().toLowerCase();if(!['zelle','cash'].includes(method)){notice.textContent='Payment not changed. Enter ZELLE or CASH.';return;}if(!window.confirm('Confirm $50 uniform payment received by '+method.toUpperCase()+' for '+p.player_name+'?'))return;await adminAction({action:'mark_paid',id:p.id,payment_method:method});}
 async function cancelRegistration(p){if(!window.confirm('Cancel registration for '+p.player_name+'? This releases their roster spot.'))return;const confirmation=window.prompt('Type CANCEL to confirm cancellation of '+p.player_name+':');if(confirmation!=='CANCEL'){notice.textContent='Cancellation not completed.';return;}await adminAction({action:'cancel',id:p.id});}
 function csvCell(value){let text=String(value??'');if(/^[\s]*[=+\-@]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}
@@ -229,6 +240,7 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
 
