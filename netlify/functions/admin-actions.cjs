@@ -1,13 +1,14 @@
 
 const { db, reply } = require('./_shared.cjs');
+const { email, rows } = require('./_communications.cjs');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 
 async function verifyAdmin(event) {
   const authorization =
-    event.headers.authorization ||
-    event.headers.Authorization ||
+    event.headers?.authorization ||
+    event.headers?.Authorization ||
     '';
 
   if (!authorization.startsWith('Bearer ')) {
@@ -89,6 +90,51 @@ exports.handler = async (event) => {
       });
     }
 
+    if (action === 'edit_email') {
+      const address = typeof data.guardian_email === 'string' ? email(data.guardian_email) : '';
+      if (!address || address.split('@')[0].startsWith('.') || address.split('@')[0].endsWith('.') || address.split('@')[0].includes('..')) {
+        return reply(400, { error: 'Enter a valid email address.' });
+      }
+      if (data.confirm !== 'EDIT EMAIL' || (data.expected_email !== null && typeof data.expected_email !== 'string')) {
+        return reply(400, { error: 'Confirm the email change before saving.' });
+      }
+      const contacts = await rows();
+      const selected = contacts.find(r => r.id === id);
+      if (!selected || !['paid','reserved'].includes(selected.status)) {
+        return reply(409, { error: 'Only active registrations can be edited.' });
+      }
+      const previous = selected.guardian_email ?? null;
+      if (previous !== data.expected_email) {
+        return reply(409, { error: 'The email has changed. Refresh the list and try again.' });
+      }
+      // Correcting an address must not bypass a recorded opt-out on this or a sibling registration.
+      const oldNormalized = String(previous || '').trim().toLowerCase();
+      const optedOut = selected.reminders_disabled === true || contacts.some(r =>
+        r.reminders_disabled === true && [oldNormalized,address].includes(String(r.guardian_email || '').trim().toLowerCase()) &&
+        !!String(r.guardian_email || '').trim()
+      );
+      const body = { guardian_email: address };
+      if (optedOut) body.reminders_disabled = true;
+      const emailFilter = previous === null ? 'is.null' : 'in.(' + encodeURIComponent(JSON.stringify(previous)) + ')';
+      const preferenceFilter = selected.reminders_disabled == null ? 'is.null' : 'eq.' + selected.reminders_disabled;
+      const updated = await db('venom_reservations', {
+        method: 'PATCH',
+        query: '?id=eq.' + encodeURIComponent(id) +
+          '&status=in.(paid,reserved)&guardian_email=' + emailFilter +
+          '&reminders_disabled=' + preferenceFilter + '&select=id,status,guardian_email,reminders_disabled',
+        prefer: 'return=representation',
+        body
+      });
+      if (!Array.isArray(updated) || updated.length !== 1) {
+        return reply(409, { error: 'Registration or email preference changed. Refresh and try again.' });
+      }
+      return reply(200, {
+        success: true,
+        message: optedOut ? 'Email updated. Existing email opt-out preserved.' : 'Email address updated.',
+        registration: updated[0]
+      });
+    }
+
     if (action === 'mark_paid') {
       const method = data.payment_method;
 
@@ -159,13 +205,11 @@ exports.handler = async (event) => {
     });
 
   } catch (error) {
-    console.error(
-      'Admin action failed:',
-      error.message
-    );
+    console.error('Admin action failed');
 
     return reply(503, {
       error: 'Unable to update registration'
     });
   }
 };
+

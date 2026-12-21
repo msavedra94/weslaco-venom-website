@@ -213,3 +213,72 @@ test('dashboard preview places the branded signature after the message and outsi
 
 
 
+
+
+test('admin email edit validates access, targets one active record and preserves existing opt-outs',async()=>{
+ const editHandler=require('../netlify/functions/admin-actions.cjs').handler;
+ const id='12345678-1234-1234-1234-123456789001', sibling='12345678-1234-1234-1234-123456789002';
+ let admin=true,patches=0,conflict=false;
+ const contacts=[
+ {id,status:'reserved',guardian_email:'typo@example.coma',reminders_disabled:false},
+ {id:sibling,status:'cancelled',guardian_email:'typo@example.coma',reminders_disabled:true}
+ ];
+ global.fetch=async(url,options={})=>{
+  if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id:'admin'}));
+  if(url.includes('/venom_admins'))return new Response(JSON.stringify(admin?[{user_id:'admin'}]:[]));
+  if(url.includes('/venom_reservations')){
+   if(options.method!=='PATCH')return new Response(JSON.stringify(contacts));
+   patches++;
+   const q=new URL(url).searchParams;
+   assert.equal(q.get('id'),'eq.'+id);
+   assert.equal(q.get('status'),'in.(paid,reserved)');
+   assert.equal(q.get('guardian_email'),'in.("typo@example.coma")');
+   assert.equal(q.get('reminders_disabled'),'eq.false');
+   const body=JSON.parse(options.body);
+   assert.deepEqual(body,{guardian_email:'correct@example.com',reminders_disabled:true});
+   if(conflict)return new Response('[]');
+   Object.assign(contacts[0],body);
+   return new Response(JSON.stringify([contacts[0]]));
+  }
+  throw Error('Unexpected network request');
+ };
+ const request=(body,auth=true)=>editHandler({httpMethod:'POST',headers:auth?{authorization:'Bearer fake'}:{},body:JSON.stringify(body)});
+ const draft={action:'edit_email',id,guardian_email:' Correct@Example.com ',expected_email:'typo@example.coma',confirm:'EDIT EMAIL'};
+ assert.equal((await request(draft,false)).statusCode,401);
+ admin=false;assert.equal((await request(draft)).statusCode,403);admin=true;
+ assert.equal((await request({...draft,guardian_email:'invalid'})).statusCode,400);
+ assert.equal((await request({...draft,confirm:''})).statusCode,400);
+ assert.equal((await request({...draft,expected_email:'old@example.com'})).statusCode,409);
+ assert.equal((await request({...draft,id:sibling})).statusCode,409);
+ assert.equal(patches,0);
+ conflict=true;assert.equal((await request(draft)).statusCode,409);
+ conflict=false;assert.equal((await request(draft)).statusCode,200);
+ assert.equal(contacts[0].guardian_email,'correct@example.com');
+ assert.equal(contacts[0].reminders_disabled,true);
+ assert.equal(contacts[0].status,'reserved');
+ assert.equal(contacts[1].guardian_email,'typo@example.coma');
+ assert.equal(contacts[1].status,'cancelled');
+ assert.deepEqual(audience(contacts,'').emails,[]);
+});
+
+test('correcting a non-opted-out email updates only the address and makes it available for announcements',async()=>{
+ const editHandler=require('../netlify/functions/admin-actions.cjs').handler;
+ const id='12345678-1234-1234-1234-123456789003';
+ const contact={id,status:'paid',guardian_email:'wrong@example.com',reminders_disabled:false};
+ global.fetch=async(url,options={})=>{
+  if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id:'admin'}));
+  if(url.includes('/venom_admins'))return new Response(JSON.stringify([{user_id:'admin'}]));
+  if(url.includes('/venom_reservations')){
+   if(options.method!=='PATCH')return new Response(JSON.stringify([contact]));
+   assert.deepEqual(JSON.parse(options.body),{guardian_email:'right@example.com'});
+   Object.assign(contact,JSON.parse(options.body));
+   return new Response(JSON.stringify([contact]));
+  }
+  throw Error('Unexpected network request');
+ };
+ const result=await editHandler({httpMethod:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify({action:'edit_email',id,guardian_email:'right@example.com',expected_email:'wrong@example.com',confirm:'EDIT EMAIL'})});
+ assert.equal(result.statusCode,200);
+ assert.equal(contact.status,'paid');
+ assert.equal(contact.reminders_disabled,false);
+ assert.deepEqual(audience([contact],'').emails,['right@example.com']);
+});
