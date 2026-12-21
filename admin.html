@@ -56,6 +56,7 @@ th{color:#d7b5ef;font-size:12px}td{font-size:13px}.status{display:inline-block;p
 <div class="comms-actions"><button type="button" class="secondary" id="commTemplate">Load Texasports announcement</button><button type="button" id="commPreview">Preview recipients &amp; message</button></div>
 <div id="commReview" class="hidden"><div class="preview-box" id="commCounts"></div><h3>Email / SMS message preview</h3><div class="preview-box" id="commText"></div>
 <p class="small">Emails are sent individually. Preview expires in 10 minutes. Up to 100 unique recipients per announcement. Select email or SMS individually to send.</p>
+<div id="commRestoreWrap" class="hidden"><p class="small" id="commRestoreReason"></p><button type="button" class="secondary" id="commRestore">Restore email eligibility (parent consent required)</button></div>
 <button type="button" class="danger" id="commSend" disabled>Confirm and send email</button></div>
 <p id="commStatus" role="status" aria-live="polite"></p>
 </section>
@@ -102,7 +103,7 @@ document.getElementById('search').oninput=renderPlayers;document.getElementById(
 const comm=id=>document.getElementById(id);
 let commToken='',commBusy=false,commVersion=0;
 function clearComm(reset=false){
-  commVersion++;commToken='';comm('commReview').classList.add('hidden');comm('commSend').disabled=true;
+  commVersion++;commToken='';comm('commReview').classList.add('hidden');comm('commRestoreWrap').classList.add('hidden');comm('commSend').disabled=true;
   if(reset){comm('commSubject').value='';comm('commMessage').value='';comm('commCounts').textContent='';comm('commText').textContent='';comm('commStatus').textContent='';comm('commDivision').value='';comm('commScope').value='bulk';comm('commParent').replaceChildren(new Option('Select a parent',''));comm('commParentWrap').classList.add('hidden');comm('commChannel').value='email';comm('commChannel').disabled=false;comm('commMode').textContent='Preview mode';}
 }
 function syncCommDivisions(){
@@ -140,7 +141,7 @@ async function commRequest(payload){
 }
 function commLock(value){
   commBusy=value;
-  for(const id of ['commScope','commDivision','commParent','commSubject','commMessage','commTemplate','commPreview'])comm(id).disabled=value;
+  for(const id of ['commScope','commDivision','commParent','commSubject','commMessage','commTemplate','commPreview','commRestore'])comm(id).disabled=value;
   comm('commChannel').disabled=value||comm('commScope').value==='individual';
   if(value)comm('commSend').disabled=true;
 }
@@ -164,12 +165,20 @@ comm('commPreview').onclick=async()=>{
     comm('commCounts').textContent=lines.join('\n');
     comm('commText').textContent=(draft.channel!=='sms'?'Subject: '+draft.subject.trim()+'\n\n':'')+draft.message.trim()+(draft.channel!=='sms'?'\n\nWeslaco Venom Football\n[Unsubscribe link]':'')+(draft.channel!=='email'?'\n\nSMS preview:\nWeslaco Venom Football: '+draft.message.trim()+'\nReply STOP to opt out. HELP for help.':'');
     comm('commReview').classList.remove('hidden');
+    if(result.canRestoreEmail){comm('commRestoreReason').textContent=(result.legacyBlocked?'A historical canceled or expired registration has a reminder flag that may block this active parent. ':'This parent has a recorded reminder or announcement opt-out. ')+'Only restore eligibility if this parent has explicitly requested to receive Venom emails again.';comm('commRestoreWrap').classList.remove('hidden');}
     const count=draft.channel==='sms'?result.smsEligible:result.emailCount;
     const enabled=draft.channel==='sms'?result.smsEnabled:draft.channel==='email'&&result.emailEnabled;
     comm('commSend').disabled=!(enabled&&count>0&&count<=result.maxBatch);
     comm('commSend').textContent=draft.scope==='individual'?'Confirm and send email to one parent':'Confirm and send '+count+(draft.channel==='sms'?' texts':' emails');
-    comm('commStatus').textContent='Preview ready. No messages have been sent.';
+    comm('commStatus').textContent=result.canRestoreEmail?'Sending is blocked by an email preference. No messages have been sent.':(!enabled?'Delivery is disabled in the server configuration. No messages have been sent.':count===0?'No eligible recipients. No messages have been sent.':'Preview ready. No messages have been sent.');
   }catch(e){if(version===commVersion)comm('commStatus').textContent=e.message;}finally{commLock(false);}
+};
+comm('commRestore').onclick=async()=>{
+  if(commBusy||!commToken||comm('commScope').value!=='individual')return;
+  if(!window.confirm('Has this parent explicitly requested to receive Venom registration announcements and reminder emails again? Restoring the preference applies to this email across registrations. Canceled registrations remain canceled.'))return;
+  if(window.prompt('Type PARENT CONSENTED to confirm the guardian has requested to receive email again:')!=='PARENT CONSENTED')return;
+  const version=commVersion;commLock(true);comm('commStatus').textContent='Restoring this email preference…';
+  try{const result=await commRequest({...commDraft(),action:'restore_email',token:commToken,confirm:'PARENT CONSENTED'});if(version!==commVersion)return;clearComm();comm('commStatus').textContent=result.message;}catch(e){if(version===commVersion){clearComm();comm('commStatus').textContent=e.message;}}finally{commLock(false);}
 };
 comm('commSend').onclick=async()=>{
   if(commBusy||!commToken)return;

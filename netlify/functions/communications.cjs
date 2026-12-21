@@ -1,4 +1,4 @@
-const {reply,escapeHtml}=require('./_shared.cjs');
+const {reply,escapeHtml,db}=require('./_shared.cjs');
 const sms=require('./_sms.cjs');
 const {rows,audience,verifyAdmin,draft,sign,previewToken,validPreview,unsubscribeCode}=require('./_communications.cjs');
 const live=()=>process.env.COMMUNICATIONS_EMAIL_ENABLED==='true'&&!!process.env.RESEND_API_KEY&&!!process.env.EMAIL_FROM;
@@ -10,16 +10,31 @@ exports.handler=async event=>{
     if(!auth.user)return reply(auth.code,{error:'Administrator login required.'});
     let input,d;
     try{input=JSON.parse(event.body||'{}');d=draft(input);}catch(e){return reply(400,{error:e instanceof SyntaxError?'Invalid request.':e.message});}
-    if(!['preview','send'].includes(input.action))return reply(400,{error:'Invalid action.'});
-    const a=audience(await rows(),d.division,d.recipient);
+    if(!['preview','send','restore_email'].includes(input.action))return reply(400,{error:'Invalid action.'});
+    const contacts=await rows();
+    const a=audience(contacts,d.division,d.recipient);
     a.smsPhones=d.channel==='email'?[]:await sms.eligible(a.phones);
     if(input.action==='preview'){
       return reply(200,{
         active:a.active,emailCount:a.emails.length,phoneCount:a.phones.length,individualEmail:d.scope==='individual'&&a.emails.length===1?a.emails[0]:null,
         invalidEmail:a.invalidEmail,optedOut:a.optedOut,invalidPhone:a.invalidPhone,
+        canRestoreEmail:d.scope==='individual'&&a.active===1&&!!a.selectedEmail&&a.optedOut===1&&a.blockedIds.length>0,
+        legacyBlocked:a.legacyBlocked,blockedEmail:d.scope==='individual'&&a.optedOut===1?a.selectedEmail:null,
         smsEligible:a.smsPhones.length,smsEnabled:sms.enabled(),emailEnabled:live(),maxBatch:100,
         token:previewToken(auth.user,d,a,Date.now()+600000)
       });
+    }
+    if(input.action==='restore_email'){
+      if(input.confirm!=='PARENT CONSENTED'||!validPreview(input.token,auth.user,d,a))return reply(409,{error:'Preview expired or preference changed. Preview again before restoring eligibility.'});
+      if(d.scope!=='individual'||a.active!==1||!a.selectedEmail||a.optedOut!==1||!a.blockedIds.length)return reply(409,{error:'Select one active, opted-out parent.'});
+      // Re-consent applies to that normalized email only; no registration status is changed.
+      // The administrator must attest to explicit guardian re-consent before this action.
+      for(let i=0;i<a.blockedIds.length;i+=100){
+        const ids=a.blockedIds.slice(i,i+100);
+        await db('venom_reservations',{method:'PATCH',query:'?id=in.('+ids.map(encodeURIComponent).join(',')+')&reminders_disabled=eq.true',body:{reminders_disabled:false}});
+      }
+      console.info('Guardian email re-consent attested by admin',auth.user,sign('email-consent:'+a.selectedEmail),new Date().toISOString());
+      return reply(200,{message:'Email preference restored. Preview again before sending. No email was sent.'});
     }
     if(input.confirm!=='SEND'||!validPreview(input.token,auth.user,d,a))return reply(409,{error:'Preview expired or recipient list changed. Preview again before sending.'});
     if(d.channel==='both')return reply(409,{error:'Select Email or SMS separately to send.'});

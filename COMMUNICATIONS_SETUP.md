@@ -19,8 +19,12 @@
   retrying; do not modify an uncertain batch to bypass duplicate protection.
 - Canceled and expired registrations are not recipients. Any existing
   reminders_disabled flag for a matching email suppresses announcements across
-  all divisions, even if the flag was set by a cancellation. This deliberately
-  favors respecting opt-outs; some families may need manual follow-up.
+  all divisions, including ambiguous legacy cancellation flags. New cancellations
+  no longer set this flag. For one active parent, the preview offers Restore
+  email eligibility only when an administrator confirms the guardian explicitly
+  requested to receive announcements and reminders again. This clears the
+  matching email preference without changing any registration status. Preview
+  again before sending. Never use it to override a parent's actual opt-out.
 - Email syntax checks cannot guarantee deliverability or catch every typo.
 - Existing transactional reservation confirmations are untouched.
 
