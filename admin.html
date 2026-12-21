@@ -148,7 +148,7 @@ function commLock(value){
 for(const id of ['commScope','commDivision','commParent','commChannel','commSubject','commMessage'])comm(id).addEventListener('input',()=>{if(id==='commScope'||id==='commDivision')syncCommParents();clearComm();comm('commStatus').textContent='Draft changed. Preview before sending.';});
 comm('commTemplate').onclick=()=>{
   comm('commSubject').value="ACTION REQUIRED: Texasports Winter Registration Now Open";
-  comm('commMessage').value="Dear Venom Families,\n\nTexasports registration for the winter football season is now open and required for all athletes.\n\nThe fee is $50 per division, plus applicable tax, paid directly to Texasports. If your athlete participates in more than one division, a separate registration is required for each. For example, Big Man Challenge and 7v7 require two registrations ($100 plus applicable taxes).\n\nTexasports registration is separate from the Weslaco Venom fee.\n\nTo register, click the link below to open the official Texasports website. Once there, select Register and complete a registration for each applicable division.\n\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob\n\nIf you have already completed all applicable Texasports registrations, no further action is needed.\n\nThank you for your continued support.";
+  comm('commMessage').value="Dear Venom Families,\n\nTexasports registration for the winter football season is now open and required for all athletes.\n\nThe registration fee is $50 per division, plus applicable tax, paid directly to Texasports. If your athlete participates in more than one division, a separate registration and fee are required for each. For example, an athlete playing 7v7 and Battle of the Bigs (Big Man Challenge) must complete two registrations ($100 plus applicable taxes).\n\nTexasports registration is separate from the Weslaco Venom fee.\n\nPLEASE SELECT THE CORRECT REGISTRATION LINK FOR YOUR ATHLETE:\n\n9v9, 7v7 & Battle of the Bigs (Big Man Challenge):\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob\n\nGirls 5v5 Flag Football:\nhttps://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv\n\nOnce on the Texasports website, select Register and choose the correct division and age group for your athlete. Complete a separate registration for each division your athlete participates in.\n\nIf you have already completed all applicable Texasports registrations, no further action is needed.\n\nThank you for your continued support. We look forward to a great winter season.";
   clearComm();comm('commStatus').textContent='Texasports draft loaded. Review and edit before sending.';
 };
 comm('commPreview').onclick=async()=>{
@@ -167,12 +167,13 @@ comm('commPreview').onclick=async()=>{
     const textPreview=comm('commText');
     textPreview.textContent=draft.channel==='sms'?smsPreview:'Subject: '+draft.subject.trim()+'\n\n'+draft.message.trim();
     if(draft.channel!=='sms'){
-      const registrationUrl='https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob';
+      const registrationUrls=new Set(['https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob','https://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv']);
       const lines=textPreview.textContent.split('\n');
       textPreview.replaceChildren();
       for(const [index,line] of lines.entries()){
         if(index)textPreview.append(document.createTextNode('\n'));
-        if(line.trim()===registrationUrl){
+        if(registrationUrls.has(line.trim())){
+          const registrationUrl=line.trim();
           const link=document.createElement('a');
           link.href=registrationUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent=registrationUrl;
           link.style.cssText='color:#4b176d;text-decoration:underline;overflow-wrap:anywhere';
@@ -228,6 +229,7 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
 
