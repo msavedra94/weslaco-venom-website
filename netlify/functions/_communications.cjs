@@ -32,7 +32,7 @@ async function rows() {
 }
 function audience(reservations, division, recipient='') {
   // Honor the existing reminder unsubscribe flag across sibling registrations.
-  // Cancellation also sets that flag; conservatively suppress those emails too.
+  // Legacy cancellations also set that flag. Keep ambiguous historical flags until explicit re-consent.
   const suppressed = new Set(reservations.filter(r=>r.reminders_disabled===true).map(r=>email(r.guardian_email)).filter(Boolean));
   const active = reservations.filter(r=>['paid','reserved'].includes(r.status)&&(!division||r.division_id===division)&&(!recipient||r.id===recipient));
   const emails = new Set(), phones = new Set();
@@ -44,7 +44,9 @@ function audience(reservations, division, recipient='') {
     else emails.add(e);
     if (!p) invalidPhone++; else phones.add(p);
   }
-  return {emails:[...emails].sort(),phones:[...phones].sort(),active:active.length,invalidEmail,optedOut,invalidPhone};
+  const selectedEmail=recipient&&active.length===1?email(active[0].guardian_email):'';
+  const blockedRows=selectedEmail?reservations.filter(r=>r.reminders_disabled===true&&email(r.guardian_email)===selectedEmail):[];
+  return {emails:[...emails].sort(),phones:[...phones].sort(),active:active.length,invalidEmail,optedOut,invalidPhone,selectedEmail,blockedIds:blockedRows.map(r=>r.id).sort(),legacyBlocked:blockedRows.length>0&&blockedRows.every(r=>!['paid','reserved'].includes(r.status))};
 }
 async function verifyAdmin(event) {
   const auth=event.headers?.authorization||event.headers?.Authorization||'';
@@ -72,7 +74,7 @@ function draft(input) {
   if (input.channel!=='email' && message.length>1000) throw Error('SMS drafts must be 1,000 characters or fewer.');
   return {division,scope,recipient,channel:input.channel,subject,message};
 }
-const digest=(d,a)=>sign(JSON.stringify([d,a.emails,a.phones,a.smsPhones||[]]));
+const digest=(d,a)=>sign(JSON.stringify([d,a.emails,a.phones,a.smsPhones||[],a.selectedEmail||'',a.blockedIds||[]]));
 function previewToken(user,d,a,expires) {return expires+'.'+sign(JSON.stringify([user,digest(d,a),expires]));}
 function validPreview(token,user,d,a,now=Date.now()) {
   if (typeof token!=='string'||!/^\d{13}\.[0-9a-f]{64}$/.test(token)) return false;

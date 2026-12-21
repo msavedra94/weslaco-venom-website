@@ -137,8 +137,7 @@ exports.handler = async (event) => {
           '&select=id,status',
         prefer: 'return=representation',
         body: {
-          status: 'cancelled',
-          reminders_disabled: true
+          status: 'cancelled'
         }
       });
 

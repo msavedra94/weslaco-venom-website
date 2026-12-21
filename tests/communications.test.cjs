@@ -164,3 +164,26 @@ test('individual email selects one eligible active registration; cancellation an
  contacts[0].reminders_disabled=false;assert.equal((await request(send)).statusCode,200);assert.equal(sends,1);
  delete process.env.COMMUNICATIONS_EMAIL_ENABLED;
 });
+
+test('legacy canceled sibling blocks email until explicit confirmed re-consent; no provider send on restore',async()=>{
+ const id='abcdef12-1234-1234-1234-123456789012',old='abcdef13-1234-1234-1234-123456789012';
+ const contacts=[{id,division_id:division,status:'paid',guardian_email:'guardian@example.com',reminders_disabled:false},{id:old,division_id:division,status:'cancelled',guardian_email:'guardian@example.com',reminders_disabled:true}];
+ let patches=0,sends=0;
+ global.fetch=async(url,options)=>{
+  if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id:'admin'}));
+  if(url.includes('/venom_admins'))return new Response(JSON.stringify([{user_id:'admin'}]));
+  if(url.includes('/venom_reservations')){
+   if(options.method==='PATCH'){patches++;assert.match(url,new RegExp(old));assert.doesNotMatch(url,new RegExp(id));assert.deepEqual(JSON.parse(options.body),{reminders_disabled:false});contacts[1].reminders_disabled=false;return new Response('',{status:200});}
+   return new Response(JSON.stringify(contacts));
+  }
+  if(url.includes('resend.com')){sends++;throw Error('Must not send');}
+  throw Error('Unexpected URL');
+ };
+ const request=body=>handler({httpMethod:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify(body)});
+ const d={division,scope:'individual',recipient:id,channel:'email',subject:'News',message:'Hello'};
+ const preview=JSON.parse((await request({...d,action:'preview'})).body);assert.equal(preview.emailCount,0);assert.equal(preview.canRestoreEmail,true);assert.equal(preview.legacyBlocked,true);
+ const restore={...d,action:'restore_email',token:preview.token,confirm:'PARENT CONSENTED'};
+ assert.equal((await request({...restore,confirm:'SEND'})).statusCode,409);assert.equal(patches,0);
+ assert.equal((await request(restore)).statusCode,200);assert.equal(patches,1);assert.equal(sends,0);assert.equal(contacts[1].status,'cancelled');
+ const after=JSON.parse((await request({...d,action:'preview'})).body);assert.equal(after.emailCount,1);assert.equal(after.canRestoreEmail,false);
+});
