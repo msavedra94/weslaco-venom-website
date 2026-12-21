@@ -1,0 +1,9 @@
+const {escapeHtml}=require('./_shared.cjs');
+const {NOTICE,configured}=require('./_sms.cjs');
+const {phone}=require('./_communications.cjs');
+exports.handler=async event=>{
+ if(event.httpMethod!=='GET')return {statusCode:405,body:'Method not allowed'};
+ const number=configured()?phone(process.env.TWILIO_OPT_IN_NUMBER):'';
+ const content=number?'<p>Text <strong>VENOM</strong> to <strong>'+escapeHtml(number)+'</strong> from the mobile number used for your registration.</p><p><a href="sms:'+number+'?body=VENOM">Open text message</a></p>':'<p>Text alerts are not available yet. Check back once our messaging number is active.</p>';
+ return {statusCode:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"},body:'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Venom SMS Alerts</title><style>body{background:#100b19;color:white;font:16px system-ui;max-width:680px;padding:24px;margin:auto;line-height:1.6}a{color:#deb0ff}h1{color:#d2a0ff}</style><main><h1>Weslaco Venom text alerts</h1>'+content+'<p>'+escapeHtml(NOTICE)+'</p><h2>SMS terms</h2><p>Messages relate to Weslaco Venom football operations. Message frequency varies. Carrier rates may apply. Reply STOP to unsubscribe or HELP for support. Participation is not required to register.</p><h2>SMS privacy</h2><p>We use your mobile number and consent record to administer football alerts and honor opt-outs. Mobile opt-in information and consent are not shared with third parties or affiliates for promotional or marketing purposes. Our messaging service processes information to deliver messages and manage preferences.</p><p><a href="https://weslacovenom.com/register">Return to registration</a></p></main></html>'};
+};

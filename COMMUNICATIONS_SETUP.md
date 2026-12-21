@@ -24,31 +24,40 @@
 - Email syntax checks cannot guarantee deliverability or catch every typo.
 - Existing transactional reservation confirmations are untouched.
 
-## SMS preparation (no SMS send path enabled)
-Current phone numbers are NOT evidence of SMS consent. The dashboard counts
-unique valid US numbers but treats them all as ineligible for SMS. The SMS
-and combined channels are previews only; the endpoint rejects attempts to send.
-Before activation:
-1. Apply COMMUNICATIONS_SMS_SETUP.sql to Supabase. It creates an RLS-protected
-   preference table; only the server service role may access it.
-2. Collect separate, voluntary opt-in from guardians, with the exact consent
-   wording, timestamp, source, purpose, expected frequency, message/data rates,
-   STOP/HELP and privacy policy. Existing families must independently opt in;
-   never bulk-mark phone numbers as consented.
-3. Set up a Twilio Messaging Service with a registered/approved US sender and
-   Advanced Opt-Out. Set Netlify server variables TWILIO_ACCOUNT_SID,
-   TWILIO_AUTH_TOKEN, TWILIO_MESSAGING_SERVICE_SID, and TWILIO_OPT_OUT_WEBHOOK_URL
-   to the exact public URL https://weslacovenom.com/.netlify/functions/twilio-opt-out.
-   Configure the Messaging Service inbound webhook to that exact URL (POST).
-4. The webhook verifies the Twilio signature and account/service IDs and records
-   STOP in the preference table. START alone is not treated as new consent.
-   Test with Twilio test data and verify STOP is persisted; do not send live texts.
-5. A future SMS sender must join active registration phones to explicit consent
-   records, require consent_at and evidence, exclude any opted_out_at, recheck
-   just before delivery, use the same Messaging Service, append sender identity
-   and STOP instructions, enforce delivery limits and idempotency, and honor
-   Twilio carrier filtering. Build and test the guardian consent collection and
-   sender before enabling live SMS. No SMS provider call is currently implemented.
+## SMS setup and activation
+1. Create a Twilio account and obtain an approved SMS-enabled US local (A2P
+   10DLC) number with a Messaging Service. Complete the applicable sender
+   registration and campaign approval before live messaging.
+2. Apply COMMUNICATIONS_SMS_SETUP.sql in Supabase. It is safe to rerun if the
+   original preference table already exists. It creates private preference and
+   delivery-claim tables plus a first-opt-in function. No consent is inferred.
+3. Set production-only Netlify Functions variables TWILIO_ACCOUNT_SID,
+   TWILIO_AUTH_TOKEN, TWILIO_MESSAGING_SERVICE_SID, TWILIO_OPT_IN_NUMBER
+   (E.164 format), and TWILIO_OPT_OUT_WEBHOOK_URL (exact URL:
+   https://weslacovenom.com/.netlify/functions/twilio-opt-out).
+   Keep credentials server-side. Enable Advanced Opt-Out, configure VENOM as an
+   opt-in keyword, STOP and HELP messages, and POST inbound webhook delivery.
+4. Review the SMS privacy/terms and consent wording on
+   /.netlify/functions/sms-subscribe. Confirm it reflects organization practice.
+   Set COMMUNICATIONS_SMS_READY=true only after setup; the page then displays
+   the number and explicit keyword instructions. Email parents that link or
+   share it in person; never solicit consent via unsolicited SMS.
+   A signed Twilio START event with exact keyword VENOM and matching recipient
+   number is required before first consent. STOP suppresses the phone and
+   bare START does not restore consent. Re-consent after STOP requires a
+   separate documented process and provider unblock; no automatic reset.
+5. Verify the actual webhook and opt-in using your own consenting test number,
+   then verify STOP. When ready, set COMMUNICATIONS_SMS_ENABLED=true for
+   production Functions and redeploy. Keep both flags off in deploy previews.
+6. In admin.html, select SMS and a division or all, preview the actual
+   eligible audience, review message, confirm and type SEND. Each batch
+   includes up to 100 phones and is sent in chunks of 10, with consent
+   rechecked immediately before sending. Identical body/phone combinations
+   are deduplicated for the UTC day across divisions. Network uncertainty
+   and failed delivery claims are not automatically retried. Review Twilio
+   logs before attempting further delivery. Email and SMS are sent separately;
+   the combined selection is preview-only. Twilio accepted does not mean
+   delivered. SMS lengths and carrier fees vary; avoid unnecessary long texts.
 
 ## Local safe tests
 Run `node --test tests/communications.test.cjs` with Node 18+.

@@ -85,3 +85,54 @@ test('Twilio STOP webhook rejects unsigned requests and stores verified opt-out 
  assert.equal((await webhook({httpMethod:'POST',body,headers:{}})).statusCode,403);assert.equal(writes,0);
  assert.equal((await webhook({httpMethod:'POST',body,headers:{'x-twilio-signature':signature}})).statusCode,200);assert.equal(writes,1);
 });
+test('SMS delivery only for consented contacts, claims prevent repeats, and mocked send includes STOP',async()=>{
+ const sms=require('../netlify/functions/_sms.cjs');
+ const account='AC'+'1'.repeat(32),service='MG'+'2'.repeat(32);
+ Object.assign(process.env,{TWILIO_ACCOUNT_SID:account,TWILIO_MESSAGING_SERVICE_SID:service,TWILIO_AUTH_TOKEN:'fake-secret',TWILIO_OPT_IN_NUMBER:'+19565551234',TWILIO_OPT_OUT_WEBHOOK_URL:'https://example.invalid/stop',COMMUNICATIONS_SMS_READY:'true'});
+ delete process.env.COMMUNICATIONS_SMS_ENABLED;
+ const to='+19565554321',other='+19565554322',claims=new Set();let sends=0;
+ global.fetch=async(url,options)=>{
+  if(url.includes('venom_sms_preferences'))return new Response(JSON.stringify([{phone:to,consent_at:'2026-12-21',consent_source:'test',consent_notice:'notice',opted_out_at:null}]));
+  if(url.includes('venom_sms_delivery_claims')){
+   if(options.method==='PATCH')return new Response('',{status:200});
+   const claim=JSON.parse(options.body);const key=claim.campaign+claim.phone;
+   if(claims.has(key))return new Response('[]');
+   claims.add(key);return new Response(JSON.stringify([{phone:claim.phone}]));
+  }
+  if(url.startsWith('https://api.twilio.com/')){
+   sends++;assert.equal(options.body.get('To'),to);assert.equal(options.body.get('MessagingServiceSid'),service);
+   assert.match(options.body.get('Body'),/Reply STOP/);
+   return new Response(JSON.stringify({sid:'SM'+'a'.repeat(32)}));
+  }
+  throw Error('Unexpected request');
+ };
+ assert.deepEqual(await sms.eligible([to,other]),[to]);
+ await assert.rejects(()=>sms.sendChunk({message:'Test'},[to],0),/disabled/);
+ process.env.COMMUNICATIONS_SMS_ENABLED='true';
+ assert.equal((await sms.sendChunk({message:'Test'},[to,other],0)).accepted,1);
+ assert.equal((await sms.sendChunk({message:'Test'},[to,other],0)).accepted,0);
+ assert.equal(sends,1);
+ delete process.env.COMMUNICATIONS_SMS_ENABLED;
+ delete process.env.COMMUNICATIONS_SMS_READY;
+});
+test('signed VENOM keyword records first consent; bare START does not',async()=>{
+ const crypto=require('node:crypto');
+ const webhook=require('../netlify/functions/twilio-opt-out.cjs').handler;
+ const account='AC'+'1'.repeat(32),service='MG'+'2'.repeat(32);
+ const url='https://example.invalid/stop';
+ Object.assign(process.env,{TWILIO_ACCOUNT_SID:account,TWILIO_MESSAGING_SERVICE_SID:service,TWILIO_AUTH_TOKEN:'fake-secret',TWILIO_OPT_IN_NUMBER:'+19565551234',TWILIO_OPT_OUT_WEBHOOK_URL:url,COMMUNICATIONS_SMS_READY:'true'});
+ let writes=0;
+ global.fetch=async(url,options)=>{
+  assert.match(url,/rpc\/venom_sms_first_opt_in/);
+  const data=JSON.parse(options.body);assert.match(data.p_notice,/Consent is optional/);assert.match(data.p_source,/VENOM/);writes++;
+  return new Response('',{status:200});
+ };
+ const request=async Body=>{
+  const form={AccountSid:account,MessagingServiceSid:service,From:'+19565554321',To:'+19565551234',OptOutType:'START',MessageSid:'SM'+'a'.repeat(32),Body};
+  const signature=crypto.createHmac('sha1','fake-secret').update(url+Object.keys(form).sort().map(k=>k+form[k]).join('')).digest('base64');
+  return webhook({httpMethod:'POST',body:new URLSearchParams(form).toString(),headers:{'x-twilio-signature':signature}});
+ };
+ assert.equal((await request('START')).statusCode,200);assert.equal(writes,0);
+ assert.equal((await request('VENOM')).statusCode,200);assert.equal(writes,1);
+ delete process.env.COMMUNICATIONS_SMS_READY;
+});
