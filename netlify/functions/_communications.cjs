@@ -30,11 +30,11 @@ async function rows() {
     if (offset >= 19500) throw Error('Contact list exceeds safety limit');
   }
 }
-function audience(reservations, division) {
+function audience(reservations, division, recipient='') {
   // Honor the existing reminder unsubscribe flag across sibling registrations.
   // Cancellation also sets that flag; conservatively suppress those emails too.
   const suppressed = new Set(reservations.filter(r=>r.reminders_disabled===true).map(r=>email(r.guardian_email)).filter(Boolean));
-  const active = reservations.filter(r=>['paid','reserved'].includes(r.status)&&(!division||r.division_id===division));
+  const active = reservations.filter(r=>['paid','reserved'].includes(r.status)&&(!division||r.division_id===division)&&(!recipient||r.id===recipient));
   const emails = new Set(), phones = new Set();
   let invalidEmail=0, optedOut=0, invalidPhone=0;
   for (const r of active) {
@@ -60,12 +60,17 @@ function draft(input) {
   if (!input || typeof input !== 'object' || !['email','sms','both'].includes(input.channel)) throw Error('Select a delivery channel.');
   const division=input.division||'';
   if (typeof division!=='string'||(division&&!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(division))) throw Error('Invalid division.');
+  const scope=input.scope===undefined?'bulk':input.scope;
+  if(!['bulk','individual'].includes(scope))throw Error('Select a recipient scope.');
+  const recipient=input.recipient===undefined?'':input.recipient;
+  if(typeof recipient!=='string'||(scope==='individual'&&!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(recipient))||(scope==='bulk'&&recipient))throw Error('Select one active parent.');
+  if(scope==='individual'&&input.channel!=='email')throw Error('Individual recipient mode is email only.');
   const subject=typeof input.subject==='string'?input.subject.trim():'';
   const message=typeof input.message==='string'?input.message.trim():'';
   if (input.channel!=='sms' && (!subject||subject.length>150||/[\r\n]/.test(subject))) throw Error('Enter a subject (150 characters maximum).');
   if (!message||message.length>4000) throw Error('Enter a message (4,000 characters maximum).');
   if (input.channel!=='email' && message.length>1000) throw Error('SMS drafts must be 1,000 characters or fewer.');
-  return {division,channel:input.channel,subject,message};
+  return {division,scope,recipient,channel:input.channel,subject,message};
 }
 const digest=(d,a)=>sign(JSON.stringify([d,a.emails,a.phones,a.smsPhones||[]]));
 function previewToken(user,d,a,expires) {return expires+'.'+sign(JSON.stringify([user,digest(d,a),expires]));}

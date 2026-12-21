@@ -11,11 +11,11 @@ exports.handler=async event=>{
     let input,d;
     try{input=JSON.parse(event.body||'{}');d=draft(input);}catch(e){return reply(400,{error:e instanceof SyntaxError?'Invalid request.':e.message});}
     if(!['preview','send'].includes(input.action))return reply(400,{error:'Invalid action.'});
-    const a=audience(await rows(),d.division);
+    const a=audience(await rows(),d.division,d.recipient);
     a.smsPhones=d.channel==='email'?[]:await sms.eligible(a.phones);
     if(input.action==='preview'){
       return reply(200,{
-        active:a.active,emailCount:a.emails.length,phoneCount:a.phones.length,
+        active:a.active,emailCount:a.emails.length,phoneCount:a.phones.length,individualEmail:d.scope==='individual'&&a.emails.length===1?a.emails[0]:null,
         invalidEmail:a.invalidEmail,optedOut:a.optedOut,invalidPhone:a.invalidPhone,
         smsEligible:a.smsPhones.length,smsEnabled:sms.enabled(),emailEnabled:live(),maxBatch:100,
         token:previewToken(auth.user,d,a,Date.now()+600000)
@@ -31,6 +31,7 @@ exports.handler=async event=>{
       return reply(200,await sms.sendChunk(d,a.smsPhones,offset));
     }
     if(!live())return reply(409,{error:'Live communications email is disabled. No message was sent.'});
+    if(d.scope==='individual'&&a.emails.length!==1)return reply(409,{error:'The selected parent is no longer eligible to receive this email. Refresh and preview again.'});
     if(!a.emails.length||a.emails.length>100)return reply(400,{error:'Select a division with between 1 and 100 eligible email recipients.'});
     const sender=process.env.EMAIL_FROM;
     const payload=a.emails.map(e=>{
