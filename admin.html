@@ -54,7 +54,7 @@ th{color:#d7b5ef;font-size:12px}td{font-size:13px}.status{display:inline-block;p
 <label for="commSubject">Email subject</label><input id="commSubject" maxlength="150" placeholder="Texasports winter registration">
 <label for="commMessage">Message</label><textarea id="commMessage" maxlength="4000" placeholder="Write your announcement here"></textarea>
 <div class="comms-actions"><button type="button" class="secondary" id="commTemplate">Load Texasports announcement</button><button type="button" id="commPreview">Preview recipients &amp; message</button></div>
-<div id="commReview" class="hidden"><div class="preview-box" id="commCounts"></div><details class="preview-box hidden" id="commDuplicates" style="white-space:normal"><summary id="commDuplicatesSummary" style="font-weight:bold;cursor:pointer">Review shared eligible email addresses</summary><p class="small">Each exact normalized email below receives one announcement covering all listed active registrations. No additional addresses are removed just because parents or athletes have similar names.</p><div id="commDuplicateRows"></div></details><details class="preview-box hidden" id="commExcluded" style="white-space:normal"><summary style="font-weight:bold;cursor:pointer">Review excluded registrations</summary><p class="small">These active registrations will not receive this announcement. Historical flags can come from older cancellations, but may also reflect a genuine opt-out. Do not restore eligibility unless the parent has explicitly requested emails again. Use One parent in the Communications Center to review an email preference, or Edit Email in Player Registrations to correct an invalid address.</p><div id="commExcludedRows"></div><p class="small">Use another appropriate communication channel for families who have opted out.</p></details><h3>Email / SMS message preview</h3><div class="preview-box" style="background:#fff;color:#21172e;white-space:normal"><div id="commText" style="white-space:pre-wrap"></div><div id="commSignature" class="hidden" style="margin-top:24px;border-top:3px solid #6b219c;padding-top:16px"><div style="font-weight:bold;color:#4b176d">Weslaco Venom Football</div><div style="font-style:italic">Built Different</div><div style="color:#4b176d;text-decoration:underline;margin-bottom:12px">weslacovenom.com</div><img src="/assets/weslaco-venom-email-logo.jpg" alt="Weslaco Venom Football" width="180" style="display:block;width:180px;max-width:100%;height:auto"><div style="font-size:12px;margin-top:16px;color:#4b176d;text-decoration:underline">Unsubscribe from announcements</div></div></div><div class="preview-box hidden" id="commSmsPreview"></div>
+<div id="commReview" class="hidden"><div class="preview-box" id="commCounts"></div><details class="preview-box hidden" id="commDuplicates" style="white-space:normal"><summary id="commDuplicatesSummary" style="font-weight:bold;cursor:pointer">Review shared eligible email addresses</summary><p class="small">Each exact normalized email below receives one announcement covering all listed active registrations. No additional addresses are removed just because parents or athletes have similar names.</p><div id="commDuplicateRows"></div></details><details class="preview-box hidden" id="commExcluded" style="white-space:normal"><summary style="font-weight:bold;cursor:pointer">Review excluded registrations</summary><p class="small">These active registrations will not receive this announcement. Historical flags can come from older cancellations, but may also reflect a genuine opt-out. Do not restore eligibility unless the parent has explicitly requested emails again. Use One parent in the Communications Center to review an email preference, or Edit Email in Player Registrations to correct an invalid address.</p><div id="commExcludedRows"></div><button type="button" class="secondary hidden" id="commIncludeHistory">Include verified cancellation-only contacts</button><p class="small">Use another appropriate communication channel for families who have opted out.</p></details><h3>Email / SMS message preview</h3><div class="preview-box" style="background:#fff;color:#21172e;white-space:normal"><div id="commText" style="white-space:pre-wrap"></div><div id="commSignature" class="hidden" style="margin-top:24px;border-top:3px solid #6b219c;padding-top:16px"><div style="font-weight:bold;color:#4b176d">Weslaco Venom Football</div><div style="font-style:italic">Built Different</div><div style="color:#4b176d;text-decoration:underline;margin-bottom:12px">weslacovenom.com</div><img src="/assets/weslaco-venom-email-logo.jpg" alt="Weslaco Venom Football" width="180" style="display:block;width:180px;max-width:100%;height:auto"><div style="font-size:12px;margin-top:16px;color:#4b176d;text-decoration:underline">Unsubscribe from announcements</div></div></div><div class="preview-box hidden" id="commSmsPreview"></div>
 <p class="small">Emails are sent individually. Preview expires in 10 minutes. Up to 100 unique recipients per announcement. Select email or SMS individually to send.</p>
 <div id="commRestoreWrap" class="hidden"><p class="small" id="commRestoreReason"></p><button type="button" class="secondary" id="commRestore">Restore email eligibility (parent consent required)</button></div>
 <button type="button" class="danger" id="commSend" disabled>Confirm and send email</button></div>
@@ -112,17 +112,17 @@ document.getElementById('refresh').onclick=async()=>{try{await loadDashboard()}c
 document.getElementById('search').oninput=renderPlayers;document.getElementById('divisionFilter').onchange=renderPlayers;document.getElementById('statusFilter').onchange=renderPlayers;document.getElementById('exportAll').onclick=exportCSV;logoutButton.onclick=()=>showLogin('You have logged out.');
 
 const comm=id=>document.getElementById(id);
-let commToken='',commBusy=false,commVersion=0;
+let commToken='',commBusy=false,commVersion=0,commVerifiedHistory=[];
 function clearComm(reset=false){
-  commVersion++;commToken='';comm('commReview').classList.add('hidden');comm('commDuplicates').classList.add('hidden');comm('commDuplicateRows').replaceChildren();comm('commDuplicates').open=false;comm('commExcluded').classList.add('hidden');comm('commExcludedRows').replaceChildren();comm('commExcluded').open=false;comm('commRestoreWrap').classList.add('hidden');comm('commSend').disabled=true;
-  if(reset){comm('commSubject').value='';comm('commMessage').value='';comm('commCounts').textContent='';comm('commText').textContent='';comm('commStatus').textContent='';comm('commDivision').value='';comm('commScope').value='bulk';comm('commParent').replaceChildren(new Option('Select a parent',''));comm('commParentWrap').classList.add('hidden');comm('commChannel').value='email';comm('commChannel').disabled=false;comm('commMode').textContent='Preview mode';}
+  commVersion++;commToken='';comm('commReview').classList.add('hidden');comm('commDuplicates').classList.add('hidden');comm('commDuplicateRows').replaceChildren();comm('commDuplicates').open=false;comm('commExcluded').classList.add('hidden');comm('commExcludedRows').replaceChildren();comm('commIncludeHistory').classList.add('hidden');comm('commExcluded').open=false;comm('commRestoreWrap').classList.add('hidden');comm('commSend').disabled=true;
+  if(reset){commVerifiedHistory=[];comm('commSubject').value='';comm('commMessage').value='';comm('commCounts').textContent='';comm('commText').textContent='';comm('commStatus').textContent='';comm('commDivision').value='';comm('commScope').value='bulk';comm('commParent').replaceChildren(new Option('Select a parent',''));comm('commParentWrap').classList.add('hidden');comm('commChannel').value='email';comm('commChannel').disabled=false;comm('commMode').textContent='Preview mode';}
 }
 function syncCommDivisions(){
   const filter=comm('commDivision'),previous=filter.value;
   filter.replaceChildren(new Option('All divisions',''));
   for(const d of divisionData)filter.add(new Option(d.name,d.id));
   filter.value=divisionData.some(d=>d.id===previous)?previous:'';
-  syncCommParents();clearComm();
+  syncCommParents();commVerifiedHistory=[];clearComm();
 }
 function syncCommParents(){
   const select=comm('commParent'),previous=select.value,division=comm('commDivision').value,individual=comm('commScope').value==='individual';
@@ -141,7 +141,7 @@ function syncCommParents(){
 }
 function commDraft(){
   const scope=comm('commScope').value;
-  return {division:comm('commDivision').value,scope,recipient:scope==='individual'?comm('commParent').value:'',channel:comm('commChannel').value,subject:comm('commSubject').value,message:comm('commMessage').value};
+  return {division:comm('commDivision').value,scope,recipient:scope==='individual'?comm('commParent').value:'',channel:comm('commChannel').value,subject:comm('commSubject').value,message:comm('commMessage').value,verifiedHistoricalEmails:[...commVerifiedHistory]};
 }
 async function commRequest(payload){
   const response=await fetch('/.netlify/functions/communications',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
@@ -152,15 +152,15 @@ async function commRequest(payload){
 }
 function commLock(value){
   commBusy=value;
-  for(const id of ['commScope','commDivision','commParent','commSubject','commMessage','commTemplate','commPreview','commRestore'])comm(id).disabled=value;
+  for(const id of ['commScope','commDivision','commParent','commSubject','commMessage','commTemplate','commPreview','commRestore','commIncludeHistory'])comm(id).disabled=value;
   comm('commChannel').disabled=value||comm('commScope').value==='individual';
   if(value)comm('commSend').disabled=true;
 }
-for(const id of ['commScope','commDivision','commParent','commChannel','commSubject','commMessage'])comm(id).addEventListener('input',()=>{if(id==='commScope'||id==='commDivision')syncCommParents();clearComm();comm('commStatus').textContent='Draft changed. Preview before sending.';});
+for(const id of ['commScope','commDivision','commParent','commChannel','commSubject','commMessage'])comm(id).addEventListener('input',()=>{if(id==='commScope'||id==='commDivision')syncCommParents();commVerifiedHistory=[];clearComm();comm('commStatus').textContent='Draft changed. Preview before sending.';});
 comm('commTemplate').onclick=()=>{
   comm('commSubject').value="ACTION REQUIRED: Texasports Winter Registration Now Open";
   comm('commMessage').value="Dear Venom Families,\n\nTexasports registration for the winter football season is now open and required for all athletes.\n\nThe registration fee is $50 per division, plus applicable tax, paid directly to Texasports. If your athlete participates in more than one division, a separate registration and fee are required for each. For example, an athlete playing 7v7 and Battle of the Bigs (Big Man Challenge) must complete two registrations ($100 plus applicable taxes).\n\nTexasports registration is separate from the Weslaco Venom fee.\n\nPLEASE SELECT THE CORRECT REGISTRATION LINK FOR YOUR ATHLETE:\n\n9v9, 7v7 & Battle of the Bigs (Big Man Challenge):\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob\n\nGirls 5v5 Flag Football:\nhttps://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv\n\nOnce on the Texasports website, select Register and choose the correct division and age group for your athlete. Complete a separate registration for each division your athlete participates in.\n\nIf you have already completed all applicable Texasports registrations, no further action is needed.\n\nThank you for your continued support. We look forward to a great winter season.";
-  clearComm();comm('commStatus').textContent='Texasports draft loaded. Review and edit before sending.';
+  commVerifiedHistory=[];clearComm();comm('commStatus').textContent='Texasports draft loaded. Review and edit before sending.';
 };
 comm('commPreview').onclick=async()=>{
   if(commBusy)return;clearComm();const version=commVersion;const draft=commDraft();commLock(true);comm('commStatus').textContent='Checking current registration contacts…';
@@ -173,7 +173,10 @@ comm('commPreview').onclick=async()=>{
     if(draft.scope==='individual')lines.push(result.individualEmail?'Verified email: '+result.individualEmail:'Selected parent is not currently eligible for email.');
     if(draft.channel!=='sms'){
       lines.push('Registrations covered by eligible emails: '+result.emailCovered,'Unique eligible emails: '+result.emailCount,'Additional registrations sharing an eligible email: '+result.duplicateEmailRows,'Registrations with missing/invalid email: '+result.invalidEmail,'Registration rows excluded by email preference: '+result.optedOut);
+      const included=result.historicalIncludedEmails||[];
+      if(included.length)lines.push('Verified old-cancellation contacts included for this send only: '+included.join(', '));
       const excluded=result.excludedEmailRows||[];
+      const historyShown=new Set();
       const known=new Map(allPlayers().map(p=>[p.id,p]));
       const groups=result.duplicateGroups||[];
       comm('commDuplicatesSummary').textContent='Review shared eligible email addresses ('+groups.length+' groups, '+result.duplicateEmailRows+' additional registrations)';
@@ -195,9 +198,16 @@ comm('commPreview').onclick=async()=>{
         const name=document.createElement('strong');name.textContent=p?[p.guardian_name,p.player_name,p.division_name].filter(Boolean).join(' — '):(item.email||'Registration '+item.id);
         const address=document.createElement('div');address.textContent=item.email||'Missing or invalid email';
         const reason=document.createElement('div');reason.className='small';
-        reason.textContent=({invalid_email:'Correct the address in Player Registrations.',active_preference:'Recorded email preference on an active registration; do not override.',historical_preference:'Email preference recorded only on a historical registration; confirm parent consent before restoring.'})[item.reason]||'Review email preference.';
-        row.append(name,address,reason);comm('commExcludedRows').append(row);
+        reason.textContent=({invalid_email:'Correct the address in Player Registrations.',active_preference:'Recorded email preference on an active registration; do not override.',historical_preference:'Email preference recorded on a non-canceled historical registration; confirm parent consent before restoring.',cancelled_history:'Only old canceled records have a flag. Check below only after confirming the parent wants this email and did not unsubscribe.'})[item.reason]||'Review email preference.';
+        row.append(name,address,reason);
+        if(draft.channel==='email'&&draft.scope==='bulk'&&item.reason==='cancelled_history'&&!historyShown.has(item.email)){
+          historyShown.add(item.email);
+          const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.dataset.historyEmail=item.email;check.style.cssText='width:auto;margin-right:8px';
+          label.style.cssText='display:flex;align-items:center;margin:8px 0;color:white';label.append(check,document.createTextNode('Verified: parent wants this email; cancellation flag only'));row.append(label);
+        }
+        comm('commExcludedRows').append(row);
       }
+      comm('commIncludeHistory').classList.toggle('hidden',!historyShown.size);
       comm('commExcluded').classList.toggle('hidden',!excluded.length);
       comm('commExcluded').open=!!excluded.length;
     }
@@ -236,6 +246,14 @@ comm('commPreview').onclick=async()=>{
     comm('commStatus').textContent=result.canRestoreEmail?'Sending is blocked by an email preference. No messages have been sent.':(!enabled?'Delivery is disabled in the server configuration. No messages have been sent.':count===0?'No eligible recipients. No messages have been sent.':'Preview ready. No messages have been sent.');
   }catch(e){if(version===commVersion)comm('commStatus').textContent=e.message;}finally{commLock(false);}
 };
+comm('commIncludeHistory').onclick=()=>{
+  if(commBusy||!commToken)return;
+  const selected=[...comm('commExcludedRows').querySelectorAll('input[data-history-email]:checked')].map(c=>c.dataset.historyEmail);
+  if(!selected.length){comm('commStatus').textContent='Check the verified parent contacts first.';return;}
+  if(!window.confirm('Include '+selected.length+' verified parent email address(es) for this announcement only? Confirm each parent wants this email and that the historical flag is from cancellation, not an unsubscribe. No registration or email preference will be changed.'))return;
+  commVerifiedHistory=[...new Set([...commVerifiedHistory,...selected])];
+  comm('commPreview').onclick();
+};
 comm('commRestore').onclick=async()=>{
   if(commBusy||!commToken||comm('commScope').value!=='individual')return;
   if(!window.confirm('Has this parent explicitly requested to receive Venom registration announcements and reminder emails again? Restoring the preference applies to this email across registrations. Canceled registrations remain canceled.'))return;
@@ -263,7 +281,7 @@ comm('commSend').onclick=async()=>{
     }else{
       const result=await commRequest({...draft,action:'send',token,confirm:'SEND'});
       if(version!==commVersion)return;
-      clearComm();comm('commStatus').textContent=result.message;
+      commVerifiedHistory=[];clearComm();comm('commStatus').textContent=result.message;
     }
   }catch(e){if(version===commVersion){comm('commStatus').textContent=e.message;clearComm();}}finally{commLock(false);}
 };
@@ -272,6 +290,7 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
 
