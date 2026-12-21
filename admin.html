@@ -148,7 +148,7 @@ function commLock(value){
 for(const id of ['commScope','commDivision','commParent','commChannel','commSubject','commMessage'])comm(id).addEventListener('input',()=>{if(id==='commScope'||id==='commDivision')syncCommParents();clearComm();comm('commStatus').textContent='Draft changed. Preview before sending.';});
 comm('commTemplate').onclick=()=>{
   comm('commSubject').value="ACTION REQUIRED: Texasports Winter Registration Now Open";
-  comm('commMessage').value="Dear Venom Families,\n\nTexasports registration for the winter football season is now open and required for all athletes.\n\nThe fee is $50 per division, plus applicable tax, paid directly to Texasports. If your athlete participates in more than one division, a separate registration is required for each. For example, Big Man Challenge and 7v7 require two registrations ($100 plus applicable taxes).\n\nTexasports registration is separate from the Weslaco Venom fee.\n\nTo register, visit our winter registration information page below. Follow the Texasports registration button, then select Register on the Texasports website. Complete a registration for each applicable division.\n\nhttps://weslacovenom.com/texasports/\n\nIf you have already completed all applicable Texasports registrations, no further action is needed.\n\nThank you for your continued support.";
+  comm('commMessage').value="Dear Venom Families,\n\nTexasports registration for the winter football season is now open and required for all athletes.\n\nThe fee is $50 per division, plus applicable tax, paid directly to Texasports. If your athlete participates in more than one division, a separate registration is required for each. For example, Big Man Challenge and 7v7 require two registrations ($100 plus applicable taxes).\n\nTexasports registration is separate from the Weslaco Venom fee.\n\nTo register, click the link below to open the official Texasports website. Once there, select Register and complete a registration for each applicable division.\n\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob\n\nIf you have already completed all applicable Texasports registrations, no further action is needed.\n\nThank you for your continued support.";
   clearComm();comm('commStatus').textContent='Texasports draft loaded. Review and edit before sending.';
 };
 comm('commPreview').onclick=async()=>{
@@ -167,15 +167,15 @@ comm('commPreview').onclick=async()=>{
     const textPreview=comm('commText');
     textPreview.textContent=draft.channel==='sms'?smsPreview:'Subject: '+draft.subject.trim()+'\n\n'+draft.message.trim();
     if(draft.channel!=='sms'){
-      const registrationUrl='https://weslacovenom.com/texasports/';
+      const registrationUrl='https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob';
       const lines=textPreview.textContent.split('\n');
       textPreview.replaceChildren();
       for(const [index,line] of lines.entries()){
         if(index)textPreview.append(document.createTextNode('\n'));
         if(line.trim()===registrationUrl){
           const link=document.createElement('a');
-          link.href=registrationUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='VIEW WINTER REGISTRATION';
-          link.style.cssText='display:inline-block;background:#6b219c;color:#fff;padding:12px 20px;border-radius:6px;font-weight:bold;text-decoration:none;text-align:center;max-width:100%;white-space:normal';
+          link.href=registrationUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent=registrationUrl;
+          link.style.cssText='color:#4b176d;text-decoration:underline;overflow-wrap:anywhere';
           textPreview.append(link);
         }else textPreview.append(document.createTextNode(line));
       }
@@ -228,6 +228,7 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
 
