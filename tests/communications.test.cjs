@@ -45,6 +45,10 @@ test('endpoint auth, preview, live switch, SMS rejection and mocked send',async(
    calls++;const payload=JSON.parse(options.body);
    assert.equal(payload.length,1);assert.deepEqual(payload[0].to,['parent@example.com']);
    assert.match(payload[0].html,/Unsubscribe/);assert.match(payload[0].html,/&lt;test&gt;/);
+   assert.match(payload[0].html,/<img src="https:\/\/weslacovenom\.com\/assets\/weslaco-venom-email-logo\.jpg" alt="Weslaco Venom Football"/);
+   assert.ok(payload[0].html.indexOf('<img')<payload[0].html.indexOf('Hello &lt;test&gt;'));
+   assert.match(payload[0].text,/Hello <test>/);
+   assert.match(payload[0].text,/Unsubscribe from announcements/);
    keys.push(options.headers['Idempotency-Key']);
    return new Response(JSON.stringify({data:[{id:'fake-id'}]}));
   }
@@ -187,3 +191,4 @@ test('legacy canceled sibling blocks email until explicit confirmed re-consent; 
  assert.equal((await request(restore)).statusCode,200);assert.equal(patches,1);assert.equal(sends,0);assert.equal(contacts[1].status,'cancelled');
  const after=JSON.parse((await request({...d,action:'preview'})).body);assert.equal(after.emailCount,1);assert.equal(after.canRestoreEmail,false);
 });
+

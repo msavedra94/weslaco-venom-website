@@ -54,7 +54,7 @@ th{color:#d7b5ef;font-size:12px}td{font-size:13px}.status{display:inline-block;p
 <label for="commSubject">Email subject</label><input id="commSubject" maxlength="150" placeholder="Texasports winter registration">
 <label for="commMessage">Message</label><textarea id="commMessage" maxlength="4000" placeholder="Write your announcement here"></textarea>
 <div class="comms-actions"><button type="button" class="secondary" id="commTemplate">Load Texasports announcement</button><button type="button" id="commPreview">Preview recipients &amp; message</button></div>
-<div id="commReview" class="hidden"><div class="preview-box" id="commCounts"></div><h3>Email / SMS message preview</h3><div class="preview-box" id="commText"></div>
+<div id="commReview" class="hidden"><div class="preview-box" id="commCounts"></div><h3>Email / SMS message preview</h3><div id="commLogo" class="hidden" style="background:#fff;text-align:center;padding:16px;border-radius:10px;border-bottom:3px solid #6b219c"><img src="/assets/weslaco-venom-email-logo.jpg" alt="Weslaco Venom Football" width="280" style="display:block;width:280px;max-width:100%;height:auto;margin:auto"></div><div class="preview-box" id="commText"></div>
 <p class="small">Emails are sent individually. Preview expires in 10 minutes. Up to 100 unique recipients per announcement. Select email or SMS individually to send.</p>
 <div id="commRestoreWrap" class="hidden"><p class="small" id="commRestoreReason"></p><button type="button" class="secondary" id="commRestore">Restore email eligibility (parent consent required)</button></div>
 <button type="button" class="danger" id="commSend" disabled>Confirm and send email</button></div>
@@ -164,6 +164,7 @@ comm('commPreview').onclick=async()=>{
     if(draft.channel!=='email')lines.push('Unique valid US phone numbers: '+result.phoneCount,'Registration rows missing valid phone: '+result.invalidPhone,'Consented SMS recipients: '+result.smsEligible);
     comm('commCounts').textContent=lines.join('\n');
     comm('commText').textContent=(draft.channel!=='sms'?'Subject: '+draft.subject.trim()+'\n\n':'')+draft.message.trim()+(draft.channel!=='sms'?'\n\nWeslaco Venom Football\n[Unsubscribe link]':'')+(draft.channel!=='email'?'\n\nSMS preview:\nWeslaco Venom Football: '+draft.message.trim()+'\nReply STOP to opt out. HELP for help.':'');
+    comm('commLogo').classList.toggle('hidden',draft.channel==='sms');
     comm('commReview').classList.remove('hidden');
     if(result.canRestoreEmail){comm('commRestoreReason').textContent=(result.legacyBlocked?'A historical canceled or expired registration has a reminder flag that may block this active parent. ':'This parent has a recorded reminder or announcement opt-out. ')+'Only restore eligibility if this parent has explicitly requested to receive Venom emails again.';comm('commRestoreWrap').classList.remove('hidden');}
     const count=draft.channel==='sms'?result.smsEligible:result.emailCount;
@@ -209,4 +210,5 @@ showLogin();
 </script>
 </body>
 </html>
+
 
