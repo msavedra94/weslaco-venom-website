@@ -46,7 +46,11 @@ test('endpoint auth, preview, live switch, SMS rejection and mocked send',async(
    assert.equal(payload.length,1);assert.deepEqual(payload[0].to,['parent@example.com']);
    assert.match(payload[0].html,/Unsubscribe/);assert.match(payload[0].html,/&lt;test&gt;/);
    assert.match(payload[0].html,/<img src="https:\/\/weslacovenom\.com\/assets\/weslaco-venom-email-logo\.jpg" alt="Weslaco Venom Football"/);
-   assert.ok(payload[0].html.indexOf('<img')<payload[0].html.indexOf('Hello &lt;test&gt;'));
+   assert.ok(payload[0].html.indexOf('Hello &lt;test&gt;')<payload[0].html.indexOf('Built Different'));
+   assert.ok(payload[0].html.indexOf('Built Different')<payload[0].html.indexOf('<img'));
+   assert.ok(payload[0].html.indexOf('<img')<payload[0].html.indexOf('Unsubscribe from announcements'));
+   assert.match(payload[0].html,/href="https:\/\/weslacovenom\.com"/);
+   assert.match(payload[0].text,/Weslaco Venom Football\nBuilt Different\nhttps:\/\/weslacovenom\.com/);
    assert.match(payload[0].text,/Hello <test>/);
    assert.match(payload[0].text,/Unsubscribe from announcements/);
    keys.push(options.headers['Idempotency-Key']);
@@ -192,3 +196,10 @@ test('legacy canceled sibling blocks email until explicit confirmed re-consent; 
  const after=JSON.parse((await request({...d,action:'preview'})).body);assert.equal(after.emailCount,1);assert.equal(after.canRestoreEmail,false);
 });
 
+
+test('dashboard preview places the branded signature after the message and outside SMS-only mode',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../admin.html'),'utf8');
+ assert.ok(html.indexOf('id="commText"')<html.indexOf('id="commSignature"'));
+ assert.ok(html.indexOf('id="commSignature"')<html.indexOf('src="/assets/weslaco-venom-email-logo.jpg"'));
+ assert.ok(html.includes("comm('commSignature').classList.toggle('hidden',draft.channel==='sms')"));
+});

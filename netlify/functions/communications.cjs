@@ -51,10 +51,14 @@ exports.handler=async event=>{
     const sender=process.env.EMAIL_FROM;
     const payload=a.emails.map(e=>{
       const link=base+'?code='+unsubscribeCode(e);
-      return {from:sender,to:[e],subject:d.subject,text:d.message+'\n\nWeslaco Venom Football\nUnsubscribe from announcements: '+link,
+      return {from:sender,to:[e],subject:d.subject,text:d.message+'\n\nWeslaco Venom Football\nBuilt Different\nhttps://weslacovenom.com\n\nUnsubscribe from announcements: '+link,
         html:'<div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#21172e;background-color:#ffffff;padding:24px">'+
-          '<div style="text-align:center;margin:0 0 24px;border-bottom:3px solid #6b219c;padding-bottom:20px"><img src="https://weslacovenom.com/assets/weslaco-venom-email-logo.jpg" alt="Weslaco Venom Football" width="280" style="display:block;width:280px;max-width:100%;height:auto;margin:0 auto;border:0"></div>'+
-          '<div style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeHtml(d.message)+'</div><p style="font-weight:bold;color:#4b176d">Weslaco Venom Football</p><p style="font-size:12px"><a href="'+link+'">Unsubscribe from announcements</a></p></div>'};
+          '<div style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeHtml(d.message)+'</div>'+
+          '<div style="margin:24px 0 0;border-top:3px solid #6b219c;padding-top:16px">'+
+          '<p style="margin:0;font-weight:bold;color:#4b176d">Weslaco Venom Football</p><p style="margin:0;font-style:italic">Built Different</p>'+
+          '<p style="margin:0 0 12px"><a href="https://weslacovenom.com" style="color:#4b176d">weslacovenom.com</a></p>'+
+          '<img src="https://weslacovenom.com/assets/weslaco-venom-email-logo.jpg" alt="Weslaco Venom Football" width="180" style="display:block;width:180px;max-width:100%;height:auto;border:0">'+
+          '</div><p style="font-size:12px"><a href="'+link+'">Unsubscribe from announcements</a></p></div>'};
     });
     const response=await fetch('https://api.resend.com/emails/batch',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'venom-announcement/'+sign(JSON.stringify([d.subject,d.message,a.emails]))},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
     if(!response.ok)return reply(502,{error:'Resend did not confirm the batch. Do not change the draft; retry the same preview to avoid duplicate sends.'});
