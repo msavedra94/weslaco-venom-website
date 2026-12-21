@@ -4,10 +4,11 @@ const {rows,audience,verifyAdmin,draft,sign,previewToken,validPreview,unsubscrib
 const live=()=>process.env.COMMUNICATIONS_EMAIL_ENABLED==='true'&&!!process.env.RESEND_API_KEY&&!!process.env.EMAIL_FROM;
 const base='https://weslacovenom.com/.netlify/functions/communications-unsubscribe';
 const registrationUrls=new Set(['https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob','https://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv']);
+const registrationHeadings=new Set(["PLEASE SELECT THE CORRECT REGISTRATION LINK FOR YOUR ATHLETE:", "9v9, 7v7 & Battle of the Bigs (Big Man Challenge):", "Girls 5v5 Flag Football:"]);
 function renderMessage(message){
   return message.split('\n').map(line=>registrationUrls.has(line.trim())
     ? '<a href="'+line.trim()+'" style="color:#4b176d;text-decoration:underline;overflow-wrap:anywhere">'+line.trim()+'</a>'
-    : escapeHtml(line)).join('\n');
+    : registrationHeadings.has(line.trim()) ? '<strong>'+escapeHtml(line)+'</strong>' : escapeHtml(line)).join('\n');
 }
 exports.handler=async event=>{
   if(event.httpMethod!=='POST')return reply(405,{error:'Method not allowed'});
@@ -76,6 +77,7 @@ exports.handler=async event=>{
     return reply(503,{error:'Communications request could not be completed. If sending, check Resend before retrying.'});
   }
 };
+
 
 
 

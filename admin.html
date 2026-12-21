@@ -179,6 +179,7 @@ comm('commPreview').onclick=async()=>{
     textPreview.textContent=draft.channel==='sms'?smsPreview:'Subject: '+draft.subject.trim()+'\n\n'+draft.message.trim();
     if(draft.channel!=='sms'){
       const registrationUrls=new Set(['https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob','https://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv']);
+      const registrationHeadings=new Set(["PLEASE SELECT THE CORRECT REGISTRATION LINK FOR YOUR ATHLETE:", "9v9, 7v7 & Battle of the Bigs (Big Man Challenge):", "Girls 5v5 Flag Football:"]);
       const lines=textPreview.textContent.split('\n');
       textPreview.replaceChildren();
       for(const [index,line] of lines.entries()){
@@ -189,6 +190,8 @@ comm('commPreview').onclick=async()=>{
           link.href=registrationUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent=registrationUrl;
           link.style.cssText='color:#4b176d;text-decoration:underline;overflow-wrap:anywhere';
           textPreview.append(link);
+        }else if(registrationHeadings.has(line.trim())){
+          const heading=document.createElement('strong');heading.textContent=line;textPreview.append(heading);
         }else textPreview.append(document.createTextNode(line));
       }
     }
@@ -240,6 +243,7 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
 

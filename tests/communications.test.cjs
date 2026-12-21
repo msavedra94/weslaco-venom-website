@@ -52,6 +52,10 @@ test('endpoint auth, preview, live switch, SMS rejection and mocked send',async(
    assert.match(payload[0].html,/href="https:\/\/weslacovenom\.com"/);
    assert.match(payload[0].text,/Weslaco Venom Football\nBuilt Different\nhttps:\/\/weslacovenom\.com/);
    assert.match(payload[0].text,/Hello <test>/);
+   assert.ok(payload[0].html.includes('<strong>PLEASE SELECT THE CORRECT REGISTRATION LINK FOR YOUR ATHLETE:</strong>'));
+   assert.ok(payload[0].html.includes('<strong>9v9, 7v7 &amp; Battle of the Bigs (Big Man Challenge):</strong>'));
+   assert.ok(payload[0].html.includes('<strong>Girls 5v5 Flag Football:</strong>'));
+   assert.ok(!payload[0].text.includes('<strong>'));
    assert.match(payload[0].html,/<a href="https:\/\/www\.texasports\.info\/clubs\/texa-football-new\/forms\/rgv_football_registration_7v7_bob"[^>]*>https:\/\/www\.texasports\.info\/clubs\/texa-football-new\/forms\/rgv_football_registration_7v7_bob<\/a>/);
    assert.ok(payload[0].text.includes('https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob'));
    assert.ok(payload[0].html.includes('<a href="https://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv"'));
@@ -66,7 +70,7 @@ test('endpoint auth, preview, live switch, SMS rejection and mocked send',async(
   throw Error('Unexpected network request');
  };
  const request=(body,auth=true)=>handler({httpMethod:'POST',headers:auth?{authorization:'Bearer fake'}:{},body:JSON.stringify(body)});
- const d={division,channel:'email',subject:'News',message:'Hello <test>\n\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob\n\nhttps://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv'};
+ const d={division,channel:'email',subject:'News',message:'Hello <test>\n\nPLEASE SELECT THE CORRECT REGISTRATION LINK FOR YOUR ATHLETE:\n\n9v9, 7v7 & Battle of the Bigs (Big Man Challenge):\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob\n\nGirls 5v5 Flag Football:\nhttps://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv'};
  assert.equal((await request({...d,action:'preview'},false)).statusCode,401);
  admin=false;assert.equal((await request({...d,action:'preview'})).statusCode,403);admin=true;
  const preview=JSON.parse((await request({...d,action:'preview'})).body);
@@ -282,3 +286,4 @@ test('correcting a non-opted-out email updates only the address and makes it ava
  assert.equal(contact.reminders_disabled,false);
  assert.deepEqual(audience([contact],'').emails,['right@example.com']);
 });
+
