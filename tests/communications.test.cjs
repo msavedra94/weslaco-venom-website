@@ -52,8 +52,10 @@ test('endpoint auth, preview, live switch, SMS rejection and mocked send',async(
    assert.match(payload[0].html,/href="https:\/\/weslacovenom\.com"/);
    assert.match(payload[0].text,/Weslaco Venom Football\nBuilt Different\nhttps:\/\/weslacovenom\.com/);
    assert.match(payload[0].text,/Hello <test>/);
-   assert.match(payload[0].html,/<a href="https:\/\/www\.texasports\.info\/clubs\/texa-football-new\/forms\/rgv_football_registration_7v7_bob"[^>]*>REGISTER WITH TEXASPORTS<\/a>/);
-   assert.ok(payload[0].text.includes('https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob'));
+   assert.match(payload[0].html,/<a href="https:\/\/weslacovenom\.com\/texasports\/"[^>]*>VIEW WINTER REGISTRATION<\/a>/);
+   assert.ok(payload[0].text.includes('https://weslacovenom.com/texasports/'));
+   assert.ok(!payload[0].html.includes('texasports.info'));
+   assert.ok(!payload[0].text.includes('texasports.info'));
    assert.match(payload[0].text,/Unsubscribe from announcements/);
    keys.push(options.headers['Idempotency-Key']);
    return new Response(JSON.stringify({data:[{id:'fake-id'}]}));
@@ -61,7 +63,7 @@ test('endpoint auth, preview, live switch, SMS rejection and mocked send',async(
   throw Error('Unexpected network request');
  };
  const request=(body,auth=true)=>handler({httpMethod:'POST',headers:auth?{authorization:'Bearer fake'}:{},body:JSON.stringify(body)});
- const d={division,channel:'email',subject:'News',message:'Hello <test>\n\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob'};
+ const d={division,channel:'email',subject:'News',message:'Hello <test>\n\nhttps://weslacovenom.com/texasports/'};
  assert.equal((await request({...d,action:'preview'},false)).statusCode,401);
  admin=false;assert.equal((await request({...d,action:'preview'})).statusCode,403);admin=true;
  const preview=JSON.parse((await request({...d,action:'preview'})).body);
@@ -205,3 +207,4 @@ test('dashboard preview places the branded signature after the message and outsi
  assert.ok(html.indexOf('id="commSignature"')<html.indexOf('src="/assets/weslaco-venom-email-logo.jpg"'));
  assert.ok(html.includes("comm('commSignature').classList.toggle('hidden',draft.channel==='sms')"));
 });
+

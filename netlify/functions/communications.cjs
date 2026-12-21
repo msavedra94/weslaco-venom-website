@@ -3,10 +3,10 @@ const sms=require('./_sms.cjs');
 const {rows,audience,verifyAdmin,draft,sign,previewToken,validPreview,unsubscribeCode}=require('./_communications.cjs');
 const live=()=>process.env.COMMUNICATIONS_EMAIL_ENABLED==='true'&&!!process.env.RESEND_API_KEY&&!!process.env.EMAIL_FROM;
 const base='https://weslacovenom.com/.netlify/functions/communications-unsubscribe';
-const registrationUrl='https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob';
+const registrationUrl='https://weslacovenom.com/texasports/';
 function renderMessage(message){
   return message.split('\n').map(line=>line.trim()===registrationUrl
-    ? '<a href="'+registrationUrl+'" style="display:inline-block;background-color:#6b219c;color:#ffffff;padding:12px 20px;border-radius:6px;font-weight:bold;text-decoration:none;text-align:center">REGISTER WITH TEXASPORTS</a>'
+    ? '<a href="'+registrationUrl+'" style="display:inline-block;background-color:#6b219c;color:#ffffff;padding:12px 20px;border-radius:6px;font-weight:bold;text-decoration:none;text-align:center">VIEW WINTER REGISTRATION</a>'
     : escapeHtml(line)).join('\n');
 }
 exports.handler=async event=>{
@@ -76,4 +76,5 @@ exports.handler=async event=>{
     return reply(503,{error:'Communications request could not be completed. If sending, check Resend before retrying.'});
   }
 };
+
 
