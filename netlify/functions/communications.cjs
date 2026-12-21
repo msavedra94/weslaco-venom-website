@@ -3,6 +3,12 @@ const sms=require('./_sms.cjs');
 const {rows,audience,verifyAdmin,draft,sign,previewToken,validPreview,unsubscribeCode}=require('./_communications.cjs');
 const live=()=>process.env.COMMUNICATIONS_EMAIL_ENABLED==='true'&&!!process.env.RESEND_API_KEY&&!!process.env.EMAIL_FROM;
 const base='https://weslacovenom.com/.netlify/functions/communications-unsubscribe';
+const registrationUrl='https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob';
+function renderMessage(message){
+  return message.split('\n').map(line=>line.trim()===registrationUrl
+    ? '<a href="'+registrationUrl+'" style="display:inline-block;background-color:#6b219c;color:#ffffff;padding:12px 20px;border-radius:6px;font-weight:bold;text-decoration:none;text-align:center">REGISTER WITH TEXASPORTS</a>'
+    : escapeHtml(line)).join('\n');
+}
 exports.handler=async event=>{
   if(event.httpMethod!=='POST')return reply(405,{error:'Method not allowed'});
   try{
@@ -53,7 +59,7 @@ exports.handler=async event=>{
       const link=base+'?code='+unsubscribeCode(e);
       return {from:sender,to:[e],subject:d.subject,text:d.message+'\n\nWeslaco Venom Football\nBuilt Different\nhttps://weslacovenom.com\n\nUnsubscribe from announcements: '+link,
         html:'<div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#21172e;background-color:#ffffff;padding:24px">'+
-          '<div style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeHtml(d.message)+'</div>'+
+          '<div style="white-space:pre-wrap;overflow-wrap:anywhere">'+renderMessage(d.message)+'</div>'+
           '<div style="margin:24px 0 0;border-top:3px solid #6b219c;padding-top:16px">'+
           '<p style="margin:0;font-weight:bold;color:#4b176d">Weslaco Venom Football</p><p style="margin:0;font-style:italic">Built Different</p>'+
           '<p style="margin:0 0 12px"><a href="https://weslacovenom.com" style="color:#4b176d">weslacovenom.com</a></p>'+
