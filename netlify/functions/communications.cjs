@@ -3,10 +3,10 @@ const sms=require('./_sms.cjs');
 const {rows,audience,verifyAdmin,draft,sign,previewToken,validPreview,unsubscribeCode}=require('./_communications.cjs');
 const live=()=>process.env.COMMUNICATIONS_EMAIL_ENABLED==='true'&&!!process.env.RESEND_API_KEY&&!!process.env.EMAIL_FROM;
 const base='https://weslacovenom.com/.netlify/functions/communications-unsubscribe';
-const registrationUrl='https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob';
+const registrationUrls=new Set(['https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob','https://www.texasports.info/clubs/texa-football-new/forms/G5v5_football_registration_rgv']);
 function renderMessage(message){
-  return message.split('\n').map(line=>line.trim()===registrationUrl
-    ? '<a href="'+registrationUrl+'" style="color:#4b176d;text-decoration:underline;overflow-wrap:anywhere">'+registrationUrl+'</a>'
+  return message.split('\n').map(line=>registrationUrls.has(line.trim())
+    ? '<a href="'+line.trim()+'" style="color:#4b176d;text-decoration:underline;overflow-wrap:anywhere">'+line.trim()+'</a>'
     : escapeHtml(line)).join('\n');
 }
 exports.handler=async event=>{
@@ -76,6 +76,7 @@ exports.handler=async event=>{
     return reply(503,{error:'Communications request could not be completed. If sending, check Resend before retrying.'});
   }
 };
+
 
 
 
