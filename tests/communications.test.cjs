@@ -25,7 +25,7 @@ test('deduplicates, filters and suppresses across divisions',()=>{
  assert.equal(a.optedOut,1);assert.equal(a.invalidEmail,1);
  assert.equal(a.emailCovered,2);assert.equal(a.duplicateEmailRows,1);
  assert.deepEqual(a.duplicateGroups,[{email:'parent@example.com',ids:['1','2']}]);
- assert.deepEqual(a.excludedEmailRows,[{id:'3',email:'stop@example.com',reason:'historical_preference'},{id:'7',email:'',reason:'invalid_email'}]);
+ assert.deepEqual(a.excludedEmailRows,[{id:'3',email:'stop@example.com',reason:'cancelled_history'},{id:'7',email:'',reason:'invalid_email'}]);
  const activeFlag=audience([...records,{id:'9',division_id:'elsewhere',status:'reserved',guardian_email:'stop@example.com',reminders_disabled:true}],division);
  assert.equal(activeFlag.excludedEmailRows[0].reason,'active_preference');
  assert.deepEqual(audience(records,'').emails,['other@example.com','parent@example.com']);
@@ -295,3 +295,45 @@ test('correcting a non-opted-out email updates only the address and makes it ava
 
 
 
+
+
+test('verified cancellation-only inclusion is temporary, scoped, and never overrides an active or expired opt-out',()=>{
+ const chosen=['stop@example.com'];
+ const a=audience(records,division,'',chosen);
+ assert.deepEqual(a.emails,['parent@example.com','stop@example.com']);
+ assert.deepEqual(a.historicalIncludedEmails,chosen);
+ assert.equal(a.active,4);
+ assert.equal(a.optedOut,0);
+ assert.equal(records[3].reminders_disabled,true);
+ for(const status of ['paid','reserved','expired']){
+  const flagged=[...records,{id:'9',division_id:'elsewhere',status,guardian_email:'stop@example.com',reminders_disabled:true}];
+  const r=audience(flagged,division,'',chosen);
+  assert.deepEqual(r.emails,['parent@example.com']);assert.deepEqual(r.historicalIncludedEmails,[]);
+ }
+ assert.deepEqual(audience(records,division).emails,['parent@example.com']);
+ const d=draft({division,channel:'email',subject:'News',message:'Hello',verifiedHistoricalEmails:chosen});
+ assert.deepEqual(d.verifiedHistoricalEmails,chosen);
+ const token=previewToken('admin',d,a,Date.now()+100000);
+ assert.equal(validPreview(token,{user:'admin'},d,a),false);
+ assert.ok(validPreview(token,'admin',d,a));
+ assert.equal(validPreview(token,'admin',{...d,verifiedHistoricalEmails:[]},a),false);
+ assert.throws(()=>draft({channel:'sms',message:'Hello',verifiedHistoricalEmails:chosen}));
+});
+
+test('preview can include verified canceled-only contacts but fails closed when a new opt-out appears',async()=>{
+ let contacts=records,sends=0;
+ global.fetch=async(url,options)=>{
+  if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id:'admin'}));
+  if(url.includes('/venom_admins'))return new Response(JSON.stringify([{user_id:'admin'}]));
+  if(url.includes('/venom_reservations'))return new Response(JSON.stringify(contacts));
+  if(url.includes('resend.com')){sends++;throw Error('Must not send');}
+  throw Error('Unexpected network');
+ };
+ const request=body=>handler({httpMethod:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify(body)});
+ const d={division,channel:'email',subject:'News',message:'Hello',verifiedHistoricalEmails:['stop@example.com']};
+ const r=await request({...d,action:'preview'});assert.equal(r.statusCode,200);
+ const preview=JSON.parse(r.body);assert.equal(preview.emailCount,2);assert.deepEqual(preview.historicalIncludedEmails,['stop@example.com']);
+ contacts=records.map(r=>r.id==='3'?{...r,reminders_disabled:true}:r);
+ assert.equal((await request({...d,action:'send',confirm:'SEND',token:preview.token})).statusCode,409);
+ assert.equal(sends,0);
+});

@@ -19,13 +19,14 @@ exports.handler=async event=>{
     try{input=JSON.parse(event.body||'{}');d=draft(input);}catch(e){return reply(400,{error:e instanceof SyntaxError?'Invalid request.':e.message});}
     if(!['preview','send','restore_email'].includes(input.action))return reply(400,{error:'Invalid action.'});
     const contacts=await rows();
-    const a=audience(contacts,d.division,d.recipient);
+    const a=audience(contacts,d.division,d.recipient,d.verifiedHistoricalEmails);
+    if(a.historicalIncludedEmails.length!==d.verifiedHistoricalEmails.length)return reply(409,{error:'Historical cancellation eligibility changed. Reload the draft and review these contacts again.'});
     a.smsPhones=d.channel==='email'?[]:await sms.eligible(a.phones);
     if(input.action==='preview'){
       return reply(200,{
         active:a.active,emailCount:a.emails.length,phoneCount:a.phones.length,individualEmail:d.scope==='individual'&&a.emails.length===1?a.emails[0]:null,
         invalidEmail:a.invalidEmail,optedOut:a.optedOut,invalidPhone:a.invalidPhone,
-        emailCovered:a.emailCovered,duplicateEmailRows:a.duplicateEmailRows,excludedEmailRows:d.channel==='sms'?[]:a.excludedEmailRows,duplicateGroups:d.channel==='sms'?[]:a.duplicateGroups,
+        emailCovered:a.emailCovered,duplicateEmailRows:a.duplicateEmailRows,excludedEmailRows:d.channel==='sms'?[]:a.excludedEmailRows,duplicateGroups:d.channel==='sms'?[]:a.duplicateGroups,historicalIncludedEmails:a.historicalIncludedEmails,
         canRestoreEmail:d.scope==='individual'&&a.active===1&&!!a.selectedEmail&&a.optedOut===1&&a.blockedIds.length>0,
         legacyBlocked:a.legacyBlocked,blockedEmail:d.scope==='individual'&&a.optedOut===1?a.selectedEmail:null,
         smsEligible:a.smsPhones.length,smsEnabled:sms.enabled(),emailEnabled:live(),maxBatch:100,
@@ -78,6 +79,7 @@ exports.handler=async event=>{
     return reply(503,{error:'Communications request could not be completed. If sending, check Resend before retrying.'});
   }
 };
+
 
 
 
