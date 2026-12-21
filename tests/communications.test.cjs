@@ -136,3 +136,31 @@ test('signed VENOM keyword records first consent; bare START does not',async()=>
  assert.equal((await request('VENOM')).statusCode,200);assert.equal(writes,1);
  delete process.env.COMMUNICATIONS_SMS_READY;
 });
+
+test('individual email selects one eligible active registration; cancellation and opt-outs fail closed',async()=>{
+ const id='abcdef12-1234-1234-1234-123456789012',other='abcdef13-1234-1234-1234-123456789012';
+ let contacts=[{id,division_id:division,status:'paid',guardian_email:'chosen@example.com'}, {id:other,division_id:division,status:'reserved',guardian_email:'other@example.com'}];
+ assert.deepEqual(audience(contacts,division,id).emails,['chosen@example.com']);
+ assert.deepEqual(audience(contacts,'',other).emails,['other@example.com']);
+ assert.throws(()=>draft({scope:'individual',recipient:'',channel:'email',subject:'News',message:'Hello'}));
+ assert.throws(()=>draft({scope:'individual',recipient:id,channel:'sms',message:'Hello'}));
+ assert.throws(()=>draft({scope:'bulk',recipient:id,channel:'email',subject:'News',message:'Hello'}));
+ let sends=0;
+ global.fetch=async(url,options)=>{
+  if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id:'admin'}));
+  if(url.includes('/venom_admins'))return new Response(JSON.stringify([{user_id:'admin'}]));
+  if(url.includes('/venom_reservations'))return new Response(JSON.stringify(contacts));
+  if(url==='https://api.resend.com/emails/batch'){sends++;const data=JSON.parse(options.body);assert.equal(data.length,1);assert.deepEqual(data[0].to,['chosen@example.com']);return new Response(JSON.stringify({data:[{id:'fake-id'}]}));}
+  throw Error('Unexpected URL');
+ };
+ process.env.COMMUNICATIONS_EMAIL_ENABLED='true';
+ const request=body=>handler({httpMethod:'POST',headers:{authorization:'Bearer fake'},body:JSON.stringify(body)});
+ const d={division,scope:'individual',recipient:id,channel:'email',subject:'Individual update',message:'Hello'};
+ const preview=JSON.parse((await request({...d,action:'preview'})).body);assert.equal(preview.emailCount,1);assert.equal(preview.individualEmail,'chosen@example.com');assert.equal(sends,0);
+ const send={...d,action:'send',confirm:'SEND',token:preview.token};
+ assert.equal((await request({...send,recipient:other})).statusCode,409);
+ contacts[0].status='cancelled';assert.equal((await request(send)).statusCode,409);assert.equal(sends,0);
+ contacts[0].status='paid';contacts[0].reminders_disabled=true;assert.equal((await request(send)).statusCode,409);assert.equal(sends,0);
+ contacts[0].reminders_disabled=false;assert.equal((await request(send)).statusCode,200);assert.equal(sends,1);
+ delete process.env.COMMUNICATIONS_EMAIL_ENABLED;
+});
