@@ -147,7 +147,7 @@ function commLock(value){
 }
 for(const id of ['commScope','commDivision','commParent','commChannel','commSubject','commMessage'])comm(id).addEventListener('input',()=>{if(id==='commScope'||id==='commDivision')syncCommParents();clearComm();comm('commStatus').textContent='Draft changed. Preview before sending.';});
 comm('commTemplate').onclick=()=>{
-  comm('commSubject').value="Winter Season: Texasports Registration Required";
+  comm('commSubject').value="ACTION REQUIRED: Texasports Winter Registration Now Open";
   comm('commMessage').value="Dear Venom Families,\n\nTexasports registration for the upcoming winter football season is now open and required for all athletes.\n\nThe registration fee is $50 per division, plus applicable tax, and is paid directly to Texasports.\n\nIf your athlete is participating in more than one division, a separate registration and fee are required for each division. For example, an athlete participating in both the Big Man Challenge and 7v7 must complete two registrations, totaling $100 plus applicable taxes.\n\nPlease note that Texasports registration is separate from the Weslaco Venom fee.\n\nHOW TO REGISTER\n1. Open the Texasports registration link below.\n2. Once on the Texasports website, select Register and complete the registration for each applicable division.\n\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob\n\nPlease complete your registration as soon as possible. If your athlete is already registered with Texasports for all participating divisions, no further action is needed.\n\nThank you for your continued support. We look forward to a great winter season.";
   clearComm();comm('commStatus').textContent='Texasports draft loaded. Review and edit before sending.';
 };
@@ -228,6 +228,7 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
 
