@@ -54,7 +54,7 @@ th{color:#d7b5ef;font-size:12px}td{font-size:13px}.status{display:inline-block;p
 <label for="commSubject">Email subject</label><input id="commSubject" maxlength="150" placeholder="Texasports winter registration">
 <label for="commMessage">Message</label><textarea id="commMessage" maxlength="4000" placeholder="Write your announcement here"></textarea>
 <div class="comms-actions"><button type="button" class="secondary" id="commTemplate">Load Texasports announcement</button><button type="button" id="commPreview">Preview recipients &amp; message</button></div>
-<div id="commReview" class="hidden"><div class="preview-box" id="commCounts"></div><details class="preview-box hidden" id="commExcluded" style="white-space:normal"><summary style="font-weight:bold;cursor:pointer">Review excluded registrations</summary><p class="small">These active registrations will not receive this announcement. Historical flags can come from older cancellations, but may also reflect a genuine opt-out. Do not restore eligibility unless the parent has explicitly requested emails again. Use One parent in the Communications Center to review an email preference, or Edit Email in Player Registrations to correct an invalid address.</p><div id="commExcludedRows"></div><p class="small">Use another appropriate communication channel for families who have opted out.</p></details><h3>Email / SMS message preview</h3><div class="preview-box" style="background:#fff;color:#21172e;white-space:normal"><div id="commText" style="white-space:pre-wrap"></div><div id="commSignature" class="hidden" style="margin-top:24px;border-top:3px solid #6b219c;padding-top:16px"><div style="font-weight:bold;color:#4b176d">Weslaco Venom Football</div><div style="font-style:italic">Built Different</div><div style="color:#4b176d;text-decoration:underline;margin-bottom:12px">weslacovenom.com</div><img src="/assets/weslaco-venom-email-logo.jpg" alt="Weslaco Venom Football" width="180" style="display:block;width:180px;max-width:100%;height:auto"><div style="font-size:12px;margin-top:16px;color:#4b176d;text-decoration:underline">Unsubscribe from announcements</div></div></div><div class="preview-box hidden" id="commSmsPreview"></div>
+<div id="commReview" class="hidden"><div class="preview-box" id="commCounts"></div><details class="preview-box hidden" id="commDuplicates" style="white-space:normal"><summary id="commDuplicatesSummary" style="font-weight:bold;cursor:pointer">Review shared eligible email addresses</summary><p class="small">Each exact normalized email below receives one announcement covering all listed active registrations. No additional addresses are removed just because parents or athletes have similar names.</p><div id="commDuplicateRows"></div></details><details class="preview-box hidden" id="commExcluded" style="white-space:normal"><summary style="font-weight:bold;cursor:pointer">Review excluded registrations</summary><p class="small">These active registrations will not receive this announcement. Historical flags can come from older cancellations, but may also reflect a genuine opt-out. Do not restore eligibility unless the parent has explicitly requested emails again. Use One parent in the Communications Center to review an email preference, or Edit Email in Player Registrations to correct an invalid address.</p><div id="commExcludedRows"></div><p class="small">Use another appropriate communication channel for families who have opted out.</p></details><h3>Email / SMS message preview</h3><div class="preview-box" style="background:#fff;color:#21172e;white-space:normal"><div id="commText" style="white-space:pre-wrap"></div><div id="commSignature" class="hidden" style="margin-top:24px;border-top:3px solid #6b219c;padding-top:16px"><div style="font-weight:bold;color:#4b176d">Weslaco Venom Football</div><div style="font-style:italic">Built Different</div><div style="color:#4b176d;text-decoration:underline;margin-bottom:12px">weslacovenom.com</div><img src="/assets/weslaco-venom-email-logo.jpg" alt="Weslaco Venom Football" width="180" style="display:block;width:180px;max-width:100%;height:auto"><div style="font-size:12px;margin-top:16px;color:#4b176d;text-decoration:underline">Unsubscribe from announcements</div></div></div><div class="preview-box hidden" id="commSmsPreview"></div>
 <p class="small">Emails are sent individually. Preview expires in 10 minutes. Up to 100 unique recipients per announcement. Select email or SMS individually to send.</p>
 <div id="commRestoreWrap" class="hidden"><p class="small" id="commRestoreReason"></p><button type="button" class="secondary" id="commRestore">Restore email eligibility (parent consent required)</button></div>
 <button type="button" class="danger" id="commSend" disabled>Confirm and send email</button></div>
@@ -114,7 +114,7 @@ document.getElementById('search').oninput=renderPlayers;document.getElementById(
 const comm=id=>document.getElementById(id);
 let commToken='',commBusy=false,commVersion=0;
 function clearComm(reset=false){
-  commVersion++;commToken='';comm('commReview').classList.add('hidden');comm('commExcluded').classList.add('hidden');comm('commExcludedRows').replaceChildren();comm('commExcluded').open=false;comm('commRestoreWrap').classList.add('hidden');comm('commSend').disabled=true;
+  commVersion++;commToken='';comm('commReview').classList.add('hidden');comm('commDuplicates').classList.add('hidden');comm('commDuplicateRows').replaceChildren();comm('commDuplicates').open=false;comm('commExcluded').classList.add('hidden');comm('commExcludedRows').replaceChildren();comm('commExcluded').open=false;comm('commRestoreWrap').classList.add('hidden');comm('commSend').disabled=true;
   if(reset){comm('commSubject').value='';comm('commMessage').value='';comm('commCounts').textContent='';comm('commText').textContent='';comm('commStatus').textContent='';comm('commDivision').value='';comm('commScope').value='bulk';comm('commParent').replaceChildren(new Option('Select a parent',''));comm('commParentWrap').classList.add('hidden');comm('commChannel').value='email';comm('commChannel').disabled=false;comm('commMode').textContent='Preview mode';}
 }
 function syncCommDivisions(){
@@ -175,6 +175,20 @@ comm('commPreview').onclick=async()=>{
       lines.push('Registrations covered by eligible emails: '+result.emailCovered,'Unique eligible emails: '+result.emailCount,'Additional registrations sharing an eligible email: '+result.duplicateEmailRows,'Registrations with missing/invalid email: '+result.invalidEmail,'Registration rows excluded by email preference: '+result.optedOut);
       const excluded=result.excludedEmailRows||[];
       const known=new Map(allPlayers().map(p=>[p.id,p]));
+      const groups=result.duplicateGroups||[];
+      comm('commDuplicatesSummary').textContent='Review shared eligible email addresses ('+groups.length+' groups, '+result.duplicateEmailRows+' additional registrations)';
+      for(const group of groups){
+        const row=document.createElement('div');row.style.cssText='border-top:1px solid #49345d;padding:12px 0;overflow-wrap:anywhere';
+        const address=document.createElement('strong');address.textContent=group.email+' — '+group.ids.length+' registrations, 1 email';row.append(address);
+        for(const id of group.ids){
+          const p=known.get(id),entry=document.createElement('div');
+          entry.textContent=p?[p.guardian_name,p.player_name,p.division_name].filter(Boolean).join(' — '):'Registration '+id;
+          row.append(entry);
+        }
+        comm('commDuplicateRows').append(row);
+      }
+      comm('commDuplicates').classList.toggle('hidden',!groups.length);
+
       for(const item of excluded){
         const p=known.get(item.id),row=document.createElement('div');
         row.style.cssText='border-top:1px solid #49345d;padding:12px 0;overflow-wrap:anywhere';
@@ -258,6 +272,7 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
 

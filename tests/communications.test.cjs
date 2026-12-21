@@ -24,6 +24,7 @@ test('deduplicates, filters and suppresses across divisions',()=>{
  assert.deepEqual(a.phones,['+19565551234']);
  assert.equal(a.optedOut,1);assert.equal(a.invalidEmail,1);
  assert.equal(a.emailCovered,2);assert.equal(a.duplicateEmailRows,1);
+ assert.deepEqual(a.duplicateGroups,[{email:'parent@example.com',ids:['1','2']}]);
  assert.deepEqual(a.excludedEmailRows,[{id:'3',email:'stop@example.com',reason:'historical_preference'},{id:'7',email:'',reason:'invalid_email'}]);
  const activeFlag=audience([...records,{id:'9',division_id:'elsewhere',status:'reserved',guardian_email:'stop@example.com',reminders_disabled:true}],division);
  assert.equal(activeFlag.excludedEmailRows[0].reason,'active_preference');
@@ -79,7 +80,7 @@ test('endpoint auth, preview, live switch, SMS rejection and mocked send',async(
  admin=false;assert.equal((await request({...d,action:'preview'})).statusCode,403);admin=true;
  const preview=JSON.parse((await request({...d,action:'preview'})).body);
  assert.equal(preview.emailCount,1);assert.equal(preview.emailEnabled,false);assert.equal(calls,0);
- assert.equal(preview.emailCovered,2);assert.equal(preview.duplicateEmailRows,1);assert.equal(preview.excludedEmailRows.length,2);
+ assert.equal(preview.emailCovered,2);assert.equal(preview.duplicateEmailRows,1);assert.equal(preview.excludedEmailRows.length,2);assert.deepEqual(preview.duplicateGroups,[{email:'parent@example.com',ids:['1','2']}]);
  const send={...d,action:'send',token:preview.token,confirm:'SEND'};
  assert.equal((await request(send)).statusCode,409);assert.equal(calls,0);
  process.env.COMMUNICATIONS_EMAIL_ENABLED='true';
@@ -291,5 +292,6 @@ test('correcting a non-opted-out email updates only the address and makes it ava
  assert.equal(contact.reminders_disabled,false);
  assert.deepEqual(audience([contact],'').emails,['right@example.com']);
 });
+
 
 
