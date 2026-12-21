@@ -34,19 +34,21 @@ function audience(reservations, division, recipient='') {
   // Honor the existing reminder unsubscribe flag across sibling registrations.
   // Legacy cancellations also set that flag. Keep ambiguous historical flags until explicit re-consent.
   const suppressed = new Set(reservations.filter(r=>r.reminders_disabled===true).map(r=>email(r.guardian_email)).filter(Boolean));
+  const activeFlags = new Set(reservations.filter(r=>r.reminders_disabled===true&&['paid','reserved'].includes(r.status)).map(r=>email(r.guardian_email)).filter(Boolean));
+  const excludedEmailRows=[];
   const active = reservations.filter(r=>['paid','reserved'].includes(r.status)&&(!division||r.division_id===division)&&(!recipient||r.id===recipient));
   const emails = new Set(), phones = new Set();
   let invalidEmail=0, optedOut=0, invalidPhone=0;
   for (const r of active) {
     const e=email(r.guardian_email), p=phone(r.guardian_phone);
-    if (!e) invalidEmail++;
-    else if (suppressed.has(e)) optedOut++;
+    if (!e) {invalidEmail++;excludedEmailRows.push({id:r.id,email:'',reason:'invalid_email'});}
+    else if (suppressed.has(e)) {optedOut++;excludedEmailRows.push({id:r.id,email:e,reason:activeFlags.has(e)?'active_preference':'historical_preference'});}
     else emails.add(e);
     if (!p) invalidPhone++; else phones.add(p);
   }
   const selectedEmail=recipient&&active.length===1?email(active[0].guardian_email):'';
   const blockedRows=selectedEmail?reservations.filter(r=>r.reminders_disabled===true&&email(r.guardian_email)===selectedEmail):[];
-  return {emails:[...emails].sort(),phones:[...phones].sort(),active:active.length,invalidEmail,optedOut,invalidPhone,selectedEmail,blockedIds:blockedRows.map(r=>r.id).sort(),legacyBlocked:blockedRows.length>0&&blockedRows.every(r=>!['paid','reserved'].includes(r.status))};
+  return {emails:[...emails].sort(),phones:[...phones].sort(),active:active.length,invalidEmail,optedOut,invalidPhone,excludedEmailRows,emailCovered:active.length-invalidEmail-optedOut,duplicateEmailRows:active.length-invalidEmail-optedOut-emails.size,selectedEmail,blockedIds:blockedRows.map(r=>r.id).sort(),legacyBlocked:blockedRows.length>0&&blockedRows.every(r=>!['paid','reserved'].includes(r.status))};
 }
 async function verifyAdmin(event) {
   const auth=event.headers?.authorization||event.headers?.Authorization||'';
@@ -83,3 +85,4 @@ function validPreview(token,user,d,a,now=Date.now()) {
 }
 function unsubscribeCode(e) {return sign('unsubscribe-email:'+e);}
 module.exports={sign,equal,email,phone,rows,audience,verifyAdmin,draft,digest,previewToken,validPreview,unsubscribeCode};
+
