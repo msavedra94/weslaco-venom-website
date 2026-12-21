@@ -147,8 +147,8 @@ function commLock(value){
 }
 for(const id of ['commScope','commDivision','commParent','commChannel','commSubject','commMessage'])comm(id).addEventListener('input',()=>{if(id==='commScope'||id==='commDivision')syncCommParents();clearComm();comm('commStatus').textContent='Draft changed. Preview before sending.';});
 comm('commTemplate').onclick=()=>{
-  comm('commSubject').value='ACTION REQUIRED: Texasports Winter Registration Is Now Open';
-  comm('commMessage').value='Hello Venom families! Texasports registration for our upcoming winter season is now open. All athletes must complete their Texasports registration. The $50 Texasports fee (plus applicable tax) is separate from the $50 Weslaco Venom uniform fee. Please register as soon as possible: https://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob';
+  comm('commSubject').value="Winter Season: Texasports Registration Required";
+  comm('commMessage').value="Dear Venom Families,\n\nTexasports registration for the upcoming winter football season is officially open. All athletes must complete their Texasports registration for each division in which they will participate.\n\nREGISTRATION FEES\n• Texasports registration: $50 per division, plus applicable tax, paid directly to Texasports.\n• Weslaco Venom uniform fee: $50, paid separately to Weslaco Venom. This does not cover Texasports registration.\n\nATHLETES PARTICIPATING IN MULTIPLE DIVISIONS\nAthletes participating in more than one division must complete a separate Texasports registration and pay the registration fee for each division. For example, an athlete participating in both the Big Man Challenge and 7v7 must complete two registrations at $50 each, for a total of $100 plus applicable taxes in Texasports fees. The Venom uniform fee remains separate.\n\nPlease complete all required registrations as soon as possible using the following link:\nhttps://www.texasports.info/clubs/texa-football-new/forms/rgv_football_registration_7v7_bob\n\nIf you have already completed registration for every division your athlete is participating in, no further Texasports registration is required.\n\nThank you for your continued support of Weslaco Venom Football. We look forward to a great winter season.";
   clearComm();comm('commStatus').textContent='Texasports draft loaded. Review and edit before sending.';
 };
 comm('commPreview').onclick=async()=>{
@@ -213,5 +213,6 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
