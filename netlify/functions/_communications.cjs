@@ -67,7 +67,7 @@ function draft(input) {
   if (input.channel!=='email' && message.length>1000) throw Error('SMS drafts must be 1,000 characters or fewer.');
   return {division,channel:input.channel,subject,message};
 }
-const digest=(d,a)=>sign(JSON.stringify([d,a.emails,a.phones]));
+const digest=(d,a)=>sign(JSON.stringify([d,a.emails,a.phones,a.smsPhones||[]]));
 function previewToken(user,d,a,expires) {return expires+'.'+sign(JSON.stringify([user,digest(d,a),expires]));}
 function validPreview(token,user,d,a,now=Date.now()) {
   if (typeof token!=='string'||!/^\d{13}\.[0-9a-f]{64}$/.test(token)) return false;

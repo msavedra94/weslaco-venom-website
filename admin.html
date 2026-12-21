@@ -47,14 +47,14 @@ th{color:#d7b5ef;font-size:12px}td{font-size:13px}.status{display:inline-block;p
 <div class="grid"><div class="metric"><small>Active registrations</small><strong id="registered">0</strong></div><div class="metric"><small>Available spots</small><strong id="available">0</strong></div><div class="metric"><small>Paid players</small><strong id="paid">0</strong></div><div class="metric"><small>Pending payment</small><strong id="pending">0</strong></div></div>
 <section class="card" id="communications" style="margin-top:20px">
 <div class="toprow"><h2>COMMUNICATIONS CENTER</h2><span class="status" id="commMode">Preview mode</span></div>
-<p class="small">Send operational announcements to active Venom families. Duplicate emails are removed and unsubscribed contacts excluded. Text delivery is not yet enabled.</p>
+<p><a style="color:#deb0ff" href="/.netlify/functions/sms-subscribe" target="_blank" rel="noopener">Parent SMS subscription page</a></p><p class="small">Send operational announcements to active Venom families. Duplicate emails are removed and unsubscribed contacts excluded. SMS delivery requires guardian opt-in and an approved Twilio messaging service.</p>
 <div class="comms-grid"><div><label for="commDivision">Recipients</label><select id="commDivision"><option value="">All divisions</option></select></div>
-<div><label for="commChannel">Delivery method</label><select id="commChannel"><option value="email">Email</option><option value="sms">SMS preview only</option><option value="both">Email + SMS preview only</option></select></div></div>
+<div><label for="commChannel">Delivery method</label><select id="commChannel"><option value="email">Email</option><option value="sms">SMS</option><option value="both">Email + SMS (preview both)</option></select></div></div>
 <label for="commSubject">Email subject</label><input id="commSubject" maxlength="150" placeholder="Texasports winter registration">
 <label for="commMessage">Message</label><textarea id="commMessage" maxlength="4000" placeholder="Write your announcement here"></textarea>
 <div class="comms-actions"><button type="button" class="secondary" id="commTemplate">Load Texasports announcement</button><button type="button" id="commPreview">Preview recipients &amp; message</button></div>
 <div id="commReview" class="hidden"><div class="preview-box" id="commCounts"></div><h3>Email / SMS message preview</h3><div class="preview-box" id="commText"></div>
-<p class="small">Emails are sent individually. Preview expires in 10 minutes. Sending is available only for email batches of up to 100 recipients.</p>
+<p class="small">Emails are sent individually. Preview expires in 10 minutes. Up to 100 unique recipients per announcement. Select email or SMS individually to send.</p>
 <button type="button" class="danger" id="commSend" disabled>Confirm and send email</button></div>
 <p id="commStatus" role="status" aria-live="polite"></p>
 </section>
@@ -136,27 +136,42 @@ comm('commPreview').onclick=async()=>{
     const result=await commRequest({...draft,action:'preview'});
     if(version!==commVersion)return;
     commToken=result.token;
-    comm('commMode').textContent=result.emailEnabled?'Email enabled':'Preview only';
+    comm('commMode').textContent=(result.emailEnabled?'Email enabled':'Email preview')+' • '+(result.smsEnabled?'SMS enabled':'SMS preview');
     const lines=['Audience: '+comm('commDivision').selectedOptions[0].textContent,'Active registrations: '+result.active];
     if(draft.channel!=='sms')lines.push('Unique eligible emails: '+result.emailCount,'Registration rows with missing/invalid email: '+result.invalidEmail,'Registration rows excluded by opt-out: '+result.optedOut);
-    if(draft.channel!=='email')lines.push('Unique valid US phone numbers: '+result.phoneCount,'Registration rows missing valid phone: '+result.invalidPhone,'Eligible SMS recipients: 0 (consent and Twilio setup required)');
+    if(draft.channel!=='email')lines.push('Unique valid US phone numbers: '+result.phoneCount,'Registration rows missing valid phone: '+result.invalidPhone,'Consented SMS recipients: '+result.smsEligible);
     comm('commCounts').textContent=lines.join('\n');
-    comm('commText').textContent=(draft.channel!=='sms'?'Subject: '+draft.subject.trim()+'\n\n':'')+draft.message.trim()+(draft.channel!=='sms'?'\n\nWeslaco Venom Football\n[Unsubscribe link]':'')+(draft.channel!=='email'?'\n\nSMS preview: Weslaco Venom Football. Reply STOP to opt out.':'');
+    comm('commText').textContent=(draft.channel!=='sms'?'Subject: '+draft.subject.trim()+'\n\n':'')+draft.message.trim()+(draft.channel!=='sms'?'\n\nWeslaco Venom Football\n[Unsubscribe link]':'')+(draft.channel!=='email'?'\n\nSMS preview:\nWeslaco Venom Football: '+draft.message.trim()+'\nReply STOP to opt out. HELP for help.':'');
     comm('commReview').classList.remove('hidden');
-    comm('commSend').disabled=!(result.emailEnabled&&draft.channel==='email'&&result.emailCount>0&&result.emailCount<=result.maxBatch);
-    comm('commSend').textContent='Confirm and send '+result.emailCount+' emails';
+    const count=draft.channel==='sms'?result.smsEligible:result.emailCount;
+    const enabled=draft.channel==='sms'?result.smsEnabled:draft.channel==='email'&&result.emailEnabled;
+    comm('commSend').disabled=!(enabled&&count>0&&count<=result.maxBatch);
+    comm('commSend').textContent='Confirm and send '+count+(draft.channel==='sms'?' texts':' emails');
     comm('commStatus').textContent='Preview ready. No messages have been sent.';
   }catch(e){if(version===commVersion)comm('commStatus').textContent=e.message;}finally{commLock(false);}
 };
 comm('commSend').onclick=async()=>{
   if(commBusy||!commToken)return;
-  if(!window.confirm(comm('commSend').textContent+' to the reviewed audience? This sends actual emails.'))return;
+  if(!window.confirm(comm('commSend').textContent+' to the reviewed audience? This sends actual messages.'))return;
   if(window.prompt('Type SEND to confirm live delivery:')!=='SEND')return;
   const version=commVersion;commLock(true);comm('commStatus').textContent='Submitting confirmed email batch…';
   try{
-    const result=await commRequest({...commDraft(),action:'send',token:commToken,confirm:'SEND'});
-    if(version!==commVersion)return;
-    clearComm();comm('commStatus').textContent=result.message;
+    const draft=commDraft(),token=commToken;
+    if(draft.channel==='sms'){
+      let offset=0,total=0,accepted=0,failed=0,unknown=0,skipped=0;
+      do{
+        if(version!==commVersion)return;
+        const result=await commRequest({...draft,action:'send',token,confirm:'SEND',offset});
+        if(version!==commVersion)return;
+        offset=result.nextOffset;total=result.total;accepted+=result.accepted;failed+=result.failed;unknown+=result.unknown;skipped+=result.skipped;
+        comm('commStatus').textContent='Processed '+offset+' / '+total+' numbers. Accepted: '+accepted+'; failed: '+failed+'; uncertain: '+unknown+'; skipped: '+skipped;
+      }while(offset<total);
+      clearComm();comm('commStatus').textContent='Twilio accepted '+accepted+' texts; '+failed+' failed, '+unknown+' uncertain, '+skipped+' skipped. Check Twilio logs for delivery status.';
+    }else{
+      const result=await commRequest({...draft,action:'send',token,confirm:'SEND'});
+      if(version!==commVersion)return;
+      clearComm();comm('commStatus').textContent=result.message;
+    }
   }catch(e){if(version===commVersion){comm('commStatus').textContent=e.message;clearComm();}}finally{commLock(false);}
 };
 
