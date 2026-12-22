@@ -1,8 +1,11 @@
 const {db,reply}=require('./_shared.cjs');
 const catalog=require('./apparel-catalog.json');
+// Temporary public order pause. Set true only when Venom reopens ordering.
+const APPAREL_ORDERS_OPEN=false;
 
 exports.handler=async e=>{try{
 if(e.httpMethod!=='POST')return reply(405,{error:'Method not allowed'});
+if(!APPAREL_ORDERS_OPEN)return reply(403,{error:'Apparel ordering is temporarily closed.'});
 
 const b=JSON.parse(e.body||'{}');
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
