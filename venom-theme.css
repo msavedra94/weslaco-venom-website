@@ -97,3 +97,51 @@ body.store{background:#09080b;color:#efedf5}.store header{max-width:none;padding
 /* Readable age group reference on the actual reservation form as well. */
 .registration-page .division-tags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.registration-page .division-tags span{font-family:var(--display);font-size:19px;line-height:1.18;color:#fff;border-color:#9a5bca;background:#27163a;padding:9px 10px;font-weight:700}.registration-page .division-tags strong{display:block;color:#e2b6ff;font-size:24px;line-height:1.1;margin-bottom:3px}.registration-page .division-tags small{font-size:17px;color:#fff}
 @media(max-width:355px){.registration-page .division-tags span{font-size:17px;padding:7px}.registration-page .division-tags strong{font-size:21px}}
+
+/* Venom game-day calls to action — angular silver trim, purple enamel, and real CSS chevrons. */
+.home a.button[href="/register"],.home .division-register,.registration-page .reg-start,.registration-page .submit {
+  --cta-cut:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+  position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:60px;padding:13px 18px;border:0;border-radius:0;
+  background:linear-gradient(135deg,#faf5ff 0%,#b98ae4 19%,#6a258f 50%,#efe3ff 73%,#8d37d3 100%);
+  clip-path:var(--cta-cut);box-shadow:none;filter:drop-shadow(0 4px 9px #7c2ece65);
+  color:#fff;font-family:var(--display);font-weight:900;font-style:italic;font-size:24px;letter-spacing:.035em;
+  line-height:1.05;text-align:left;text-shadow:1px 2px 0 #2c084e;transition:filter .18s,transform .18s;
+}
+.home a.button[href="/register"]:before,.home .division-register:before,.registration-page .reg-start:before,.registration-page .submit:before{
+  content:"";position:absolute;inset:2px;z-index:-1;clip-path:var(--cta-cut);
+  background:linear-gradient(115deg,#ffffff20 0 12%,transparent 12% 76%,#e8beff24 76% 79%,transparent 79%),linear-gradient(174deg,#a844e8 0%,#6e17bb 47%,#480b79 49%,#6b219f 100%);
+}
+.home a.button[href="/register"]:after,.home .division-register:after,.registration-page .reg-start:after,.registration-page .submit:after{
+  content:"";position:absolute;z-index:-1;left:12px;right:12px;top:4px;height:1px;background:linear-gradient(90deg,#fff8,transparent 80%);
+}
+.home a.button[href="/register"]>span,.home .division-register>span,.registration-page .reg-start>span{
+  display:grid;place-items:center;width:37px;height:34px;flex:0 0 37px;position:relative;font-size:0!important;text-shadow:none;
+  background:linear-gradient(145deg,#eae4f2,#bcb0cb 46%,#8c7a9d 48%,#e5d9f2 100%);
+  clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+}
+.home a.button[href="/register"]>span:before,.home .division-register>span:before,.registration-page .reg-start>span:before{
+  content:"";display:block;width:10px;height:10px;border-top:3px solid #391350;border-right:3px solid #391350;transform:translateX(-2px) rotate(45deg);
+}
+.registration-page .reg-start>span:before{transform:translateY(-2px) rotate(135deg)}
+.home a.button[href="/register"]:hover,.home .division-register:hover,.registration-page .reg-start:hover,.registration-page .submit:not(:disabled):hover{filter:brightness(1.16);transform:translateY(-2px)}
+.home a.button[href="/register"]:active,.home .division-register:active,.registration-page .reg-start:active,.registration-page .submit:not(:disabled):active{transform:translateY(1px);filter:brightness(.93)}
+.home a.button[href="/register"]:focus-visible,.home .division-register:focus-visible,.registration-page .reg-start:focus-visible,.registration-page .submit:focus-visible{filter:drop-shadow(0 0 3px #fff) brightness(1.16);outline:3px solid white;outline-offset:-5px}
+.home .division-register{display:flex;min-height:54px;font-size:20px;padding:10px 12px;gap:8px}.home .division-register>span{width:31px;height:30px;flex-basis:31px}
+.registration-page .submit{display:flex;justify-content:center;text-align:center;width:100%;min-height:60px}.registration-page .submit:disabled{opacity:.55;filter:none;cursor:not-allowed}
+.home .button.secondary:not([href="/register"]){position:relative;isolation:isolate;border:0;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);background:linear-gradient(135deg,#e6d9ed,#79578e 45%,#d7c8e6);color:#fff;min-height:54px;box-shadow:none;font-style:italic;font-size:21px}
+.home .button.secondary:not([href="/register"]):before{content:"";position:absolute;inset:2px;z-index:-1;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);background:linear-gradient(135deg,#32203f,#17101f 65%,#292034)}
+.home .button.secondary:not([href="/register"]):hover:before{background:#3b1d50}
+.home .button.secondary:not([href="/register"]):focus-visible{filter:brightness(1.5);outline:3px solid white;outline-offset:-5px}
+.home .hero .actions{align-items:stretch}
+@media(max-width:720px){
+  .home .hero .actions{display:grid;grid-template-columns:1fr;gap:9px}
+  .home .hero .actions a.button[href="/register"],.home .highlight-copy a.button[href="/register"],.home .registration-band a.button[href="/register"]{display:flex;width:100%;max-width:none;min-height:58px;padding:12px 16px;font-size:clamp(23px,6.6vw,28px);letter-spacing:.035em}
+  .home .hero .actions .button.secondary{font-size:20px;min-height:48px;padding:10px 15px;justify-content:center}
+  .home .registration-band .button.secondary{font-size:20px;min-height:48px}
+  .home .division-register{font-size:23px;min-height:54px;padding:11px 14px}
+  .registration-page .reg-start{font-size:22px;min-height:54px;max-width:100%}
+  .registration-page .submit{font-size:24px}
+}
+@media(max-width:355px){.home .hero .actions a.button[href="/register"]{font-size:22px}.home .division-register{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.home a.button,.home .division-register,.registration-page .reg-start,.registration-page .submit{transition:none}}
