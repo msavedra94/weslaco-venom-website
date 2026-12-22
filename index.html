@@ -29,7 +29,7 @@
 </div>
 <div class="other-programs"><span>Also part of Weslaco Venom: Fall cheer &amp; dance.</span><a href="#news">See updates →</a></div>
 </section>
-<section class="highlight-section" id="highlights"><div class="shell highlight-layout"><div class="highlight-copy"><p class="eyebrow">VENOM ON THE FIELD</p><h2>THE WORK.<br>THE TEAM.</h2><p>Every practice. Every rep. Every athlete. This is Weslaco Venom.</p><a href="/register" class="button secondary">Join the team <span>↗</span></a></div><div class="video-wrap"><video controls autoplay loop muted playsinline preload="metadata" poster="/assets/venom-official-logo.webp" src="/assets/venom-team-highlights.mp4" aria-label="Weslaco Venom team highlights"></video></div></div></section>
+<section class="highlight-section" id="highlights"><div class="shell highlight-layout"><div class="highlight-copy"><p class="eyebrow">VENOM ON THE FIELD</p><h2>THE WORK.<br>THE TEAM.</h2><p>Every practice. Every rep. Every athlete. This is Weslaco Venom.</p><a href="/register" class="button secondary">Join the team <span>↗</span></a></div><div class="video-wrap" style="position:relative"><video id="venom-highlight-video" controls autoplay loop playsinline preload="metadata" poster="/assets/venom-official-logo.webp" src="/assets/venom-team-highlights.mp4?v=20261222" aria-label="Weslaco Venom team highlights"></video><button type="button" id="venom-highlight-mute" style="position:absolute;top:10px;right:10px;z-index:2;min-height:44px;padding:8px 13px;border:1px solid #c6afdb;border-radius:5px;background:#160d22e8;color:#fff;font:700 14px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0008">Mute sound</button></div></div></section>
 <section class="shell section" id="register"><div class="registration-band"><div><p class="eyebrow">WINTER REGISTRATION</p><h2>YOUR SEASON<br>STARTS HERE.</h2><p>Reserve your spot with Venom, then complete the separate Texasports registration for each division.</p><div class="actions"><a class="button" href="/register">Register with Venom <span>↗</span></a><a class="button secondary" href="/texasports/">Texasports registration</a></div></div><div class="fee-panel"><div><span>Venom registration fee</span><strong>$50</strong></div><div><span>Texasports fee, per division</span><strong>$50 <small>+ tax</small></strong></div><small>Separate payments. Venom payments accepted by Zelle, Cash App or cash in person.</small></div></div></section>
 <section class="shell section" id="shop"><div class="section-heading"><div><p class="eyebrow">REP THE VENOM</p><h2>OFFICIAL APPAREL.</h2></div><p>Explore the Venom collection. Ordering is temporarily closed.</p></div>
 <div class="merch-grid">
@@ -41,5 +41,33 @@
 <section id="news" class="shell section news"><div><p class="eyebrow">TEAM UPDATES</p><h2>STAY IN<br>THE GAME.</h2></div><article class="news-card"><h3>Winter football registration</h3><p>Already registered with Venom? Complete the required Texasports registration for your athlete’s division.</p><a href="/texasports/">Registration instructions <span>→</span></a></article></section>
 </main>
 <footer><div class="shell footer-layout"><a href="/" class="footer-brand"><img src="/assets/venom-official-logo.webp" alt="Weslaco Venom Football"></a><div><b>WESLACO VENOM FOOTBALL</b><p>Weslaco, Texas · Built Different.</p></div><div class="footer-links"><a href="/register">Register</a><a href="/apparel.html">Apparel</a><a href="/texasports/">Texasports</a><a href="/admin.html">Admin</a></div><small>© <span id="year"></span> Weslaco Venom</small></div></footer>
-<script>document.getElementById('year').textContent=new Date().getFullYear();if(matchMedia('(prefers-reduced-motion: reduce)').matches){const video=document.querySelector('video');video.autoplay=false;video.pause();}</script>
+<script>
+document.getElementById('year').textContent=new Date().getFullYear();
+(function(){
+  const video=document.getElementById('venom-highlight-video');
+  const muteButton=document.getElementById('venom-highlight-mute');
+  const syncMute=()=>{muteButton.textContent=video.muted||video.volume===0?'Unmute sound':'Mute sound';};
+  video.addEventListener('volumechange',syncMute);
+  muteButton.addEventListener('click',()=>{
+    const shouldUnmute=video.muted||video.volume===0;
+    video.muted=!shouldUnmute;
+    if(shouldUnmute){
+      if(video.volume===0)video.volume=1;
+      if(video.paused)video.play().catch(()=>{});
+    }
+    syncMute();
+  });
+  syncMute();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    video.autoplay=false;video.pause();
+  }else{
+    video.muted=false;
+    video.play().catch(error=>{
+      if(error.name==='NotAllowedError'){
+        video.muted=true;syncMute();video.play().catch(()=>{});
+      }
+    });
+  }
+})();
+</script>
 <script src="/venom-menu.js" defer></script></body></html>
