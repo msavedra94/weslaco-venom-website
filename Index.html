@@ -9,11 +9,7 @@
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><div class="shell nav-shell">
-<a class="brand-lockup" href="/" aria-label="Weslaco Venom home"><img src="/assets/venom-official-logo.webp" alt="Weslaco Venom Football" width="1536" height="1024"></a>
-<nav aria-label="Main navigation"><a href="#programs">Programs</a><a href="#highlights">Highlights</a><a href="/apparel.html">Apparel</a><a href="#news">Updates</a></nav>
-<a class="button nav-cta" href="/register">Register <span aria-hidden="true">↗</span></a>
-</div></header>
+<header class="site-header venom-header"><div class="shell nav-shell"><a class="brand-lockup" href="/" aria-label="Weslaco Venom home"><img src="/assets/venom-official-logo.webp" alt="Weslaco Venom Football" width="1536" height="1024"></a><details class="venom-menu"><summary class="venom-menu-toggle" aria-label="Site navigation menu"><span class="venom-menu-label">MENU</span><span class="venom-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></summary><nav class="venom-menu-panel" aria-label="Site navigation"><a href="/">Home</a><a href="/register">Register with Venom</a><a href="/texasports/">Texasports Registration</a><a href="/#programs">Programs</a><a href="/#highlights">Highlights</a><a href="/apparel.html">Apparel / Shop</a><a href="/#news">Team Updates</a><a class="venom-admin-link" href="/admin.html">Admin Dashboard</a></nav></details></div></header>
 <main id="main">
 <section class="hero" id="home">
 <div class="shell hero-layout">
@@ -47,4 +43,4 @@
 </main>
 <footer><div class="shell footer-layout"><a href="/" class="footer-brand"><img src="/assets/venom-official-logo.webp" alt="Weslaco Venom Football"></a><div><b>WESLACO VENOM FOOTBALL</b><p>Weslaco, Texas · Built Different.</p></div><div class="footer-links"><a href="/register">Register</a><a href="/apparel.html">Apparel</a><a href="/texasports/">Texasports</a><a href="/admin.html">Admin</a></div><small>© <span id="year"></span> Weslaco Venom</small></div></footer>
 <script>document.getElementById('year').textContent=new Date().getFullYear();if(matchMedia('(prefers-reduced-motion: reduce)').matches){const video=document.querySelector('video');video.autoplay=false;video.pause();}</script>
-</body></html>
+<script src="/venom-menu.js" defer></script></body></html>
