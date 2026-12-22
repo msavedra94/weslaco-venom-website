@@ -34,10 +34,10 @@ th{color:#d7b5ef;font-size:12px}td{font-size:13px}.status{display:inline-block;p
 #communications .comms-actions button{flex:1;min-width:150px}
 #communications [role=status]{color:#e5b5ff;min-height:22px}
 .latest-player{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;background:var(--panel2);border-radius:10px;padding:16px}.latest-player strong{display:block;font-size:22px;overflow-wrap:anywhere}.latest-detail{margin-top:6px;color:var(--muted);line-height:1.6}.latest-player .status{margin-top:8px}.latest-card{margin-top:20px}.latest-card h2{margin-bottom:8px}.latest-card .toprow{margin-bottom:12px}
-</style>
+</style><link rel="stylesheet" href="/venom-theme.css">
 </head>
-<body>
-<header><div class="wrap toprow"><div><div class="brand">VENOM</div><div class="subtitle">WESLACO • PRESIDENT ADMIN</div></div><button id="logout" class="secondary hidden">Log out</button></div></header>
+<body class="admin-page">
+<header><div class="wrap toprow"><div class="admin-brand"><a href="/" aria-label="Weslaco Venom home"><img src="/assets/venom-official-logo.webp" alt="Weslaco Venom Football"></a><div><div class="brand">VENOM ADMIN</div><div class="subtitle">PRESIDENT DASHBOARD</div></div></div><button id="logout" class="secondary hidden">Log out</button></div></header>
 <main class="wrap">
 <section id="login" class="card"><h1>PRIVATE ADMIN LOGIN</h1><p class="muted">Authorized Weslaco Venom administrators only.</p>
 <form id="loginForm"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required>
@@ -323,6 +323,7 @@ showLogin();
 </script>
 </body>
 </html>
+
 
 
 

@@ -1,51 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Register Now | Weslaco Venom</title><style>
-*{box-sizing:border-box}html{overflow-x:hidden}body{margin:0;background:#030507;color:white;font:16px system-ui,Arial,sans-serif}main{width:100%;max-width:1024px;margin:auto;padding:0 0 40px}.top{display:block;padding:15px 16px;color:#e5d5ed;text-decoration:none;background:#050509}.art{display:block;width:100%;height:auto}.form-shell{background:linear-gradient(160deg,#111016,#050507);border:2px solid #ac45cb;border-radius:18px;margin:0 14px 15px;padding:20px;box-shadow:0 0 13px #a527d544}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.heading{font-family:Impact,'Arial Black',sans-serif;text-transform:uppercase;font-style:italic;font-size:clamp(19px,3.1vw,28px);background:linear-gradient(95deg,#76219f,#2e133d);padding:12px 14px;margin:0 0 12px;letter-spacing:.4px}label{display:block;font-weight:700;font-size:15px;margin:14px 0 6px}input,select{display:block;width:100%;min-width:0;padding:13px 12px;border:1px solid #b59bbd;border-radius:7px;background:#16161b;color:#fff;font:inherit;min-height:48px}input:focus,select:focus{outline:2px solid #bb4cff;outline-offset:1px}.submit{display:block;width:min(650px,100%);margin:25px auto 15px;border:1px solid #efbaff;border-radius:12px;padding:17px;background:linear-gradient(180deg,#cf52ff,#8424ad 50%,#4b116c);box-shadow:0 0 15px #b336ee88;color:white;font:italic 900 clamp(22px,4vw,34px) Impact,'Arial Black',sans-serif;text-transform:uppercase;cursor:pointer;text-shadow:1px 2px #421253}.submit:disabled{opacity:.55;cursor:not-allowed}.disclaimer{border:1px solid #a79da9;border-radius:14px;background:#0e0f12;padding:16px;color:#e7e4e8;font-size:14px;line-height:1.5;margin:16px 0 0}.disclaimer strong{color:white}#message{margin:12px 0;font-weight:700;line-height:1.5;overflow-wrap:anywhere}@media(max-width:640px){.form-grid{grid-template-columns:1fr;gap:18px}.form-shell{margin:0 9px 15px;padding:14px}.heading{font-size:23px}.top{font-size:14px}.disclaimer{font-size:13px}}
-
-/* Animated neon-purple perimeter: appearance only; registration logic unchanged. */
-@property --neon-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-.submit {
-  position: relative;
-  isolation: isolate;
-  overflow: visible;
-  border: 2px solid #f2b8ff;
-  background: linear-gradient(180deg,#c63cf7 0%,#7722a8 52%,#36084e 100%);
-  box-shadow: 0 0 9px #c52cff, 0 0 23px #a41aff8c, inset 0 1px 8px #f3bbff77;
-  transition: transform .15s ease, filter .15s ease;
-}
-.submit::before {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border-radius: 15px;
-  padding: 4px;
-  background: conic-gradient(from var(--neon-angle), #8c0ddf 0deg, #ad27ff 80deg, #fff 115deg, #edb0ff 135deg, #a20ef0 170deg, #7007aa 280deg, #8c0ddf 360deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  animation: venom-neon-run 2.8s linear infinite;
-  filter: drop-shadow(0 0 6px #d84bff);
-}
-.submit::after {
-  content: '';
-  position: absolute;
-  inset: -9px;
-  z-index: -1;
-  border-radius: 18px;
-  box-shadow: 0 0 14px 3px #c62bff88, 0 0 32px 4px #9c17df55;
-  pointer-events: none;
-  animation: venom-neon-pulse 2.1s ease-in-out infinite alternate;
-}
-.submit:disabled { opacity: .76; cursor: not-allowed; }
-.submit:not(:disabled):hover, .submit:not(:disabled):focus-visible { filter: brightness(1.18); transform: translateY(-2px); }
-.submit:focus-visible { outline: 3px solid #fff; outline-offset: 8px; }
-@keyframes venom-neon-run { to { --neon-angle: 360deg; } }
-@keyframes venom-neon-pulse { from { opacity: .55; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .submit::before, .submit::after { animation: none; } }
-.registration-art{position:relative;container-type:inline-size}.girls-age-update{position:absolute;left:43.9%;top:55.7%;width:18.3%;height:5.1%;display:flex;align-items:center;justify-content:center;white-space:nowrap;background:linear-gradient(100deg,#141513,#151614);color:#fff;font:italic 900 2.55cqw Arial,sans-serif;letter-spacing:-.045em;text-shadow:1px 1px 2px #000;transform:skew(-7deg);}
-.payment-update{position:absolute;left:4.4%;top:94%;width:90%;height:5.3%;display:flex;align-items:center;justify-content:space-evenly;gap:1%;background:#100d15;border:1.5px solid #9c43c5;border-radius:1.5cqw;color:white;font:italic 800 1.95cqw Arial,sans-serif;white-space:nowrap}.payment-update span{display:inline-flex;align-items:center;gap:.6cqw}.payment-update svg{width:3.4cqw;height:3.4cqw;flex:none}.payment-update b{font-size:1.65cqw}
-</style></head><body><main><a href="/" class="top">← Back to Weslaco Venom</a><div class="registration-art"><img class="art" alt="Weslaco Venom winter registration. Boys: 6U co-ed 9v9, 8U, 10U, 12U 7v7. Girls: 8U, 10U, 12U 5v5. Big Man Challenge: 8U, 10U, 12U." src="/assets/D3579C6A-14DB-4919-9E0B-E9BE9FDF888F.png"></div><section class="form-shell"><form id="f"><div class="form-grid"><div><h2 class="heading">♙ Parent / Guardian Information</h2><label for="guardian_name">Full Name *</label><input id="guardian_name" name="guardian_name" autocomplete="name" maxlength="120" required><label for="guardian_email">Email *</label><input id="guardian_email" name="guardian_email" type="email" autocomplete="email" required><label for="guardian_phone">Phone (Optional)</label><input id="guardian_phone" name="guardian_phone" type="tel" autocomplete="tel"></div><div><h2 class="heading">Player Information</h2><label for="divisions">Program &amp; Division *</label><select id="divisions" name="division_id" required><option value="">Loading available divisions…</option></select><label for="player_name">Player Full Name *</label><input id="player_name" name="player_name" maxlength="120" required><label for="player_birthdate">Date of Birth *</label><input id="player_birthdate" name="player_birthdate" type="date" required></div></div><button id="submit" class="submit" type="submit" disabled>RESERVE MY SPOT »</button><div id="message" role="status" aria-live="polite"></div><p class="disclaimer">Submitting this form reserves one available spot, subject to availability. The $50 Texasports registration fee is paid directly to Texasports. The $50 Venom uniform fee is paid through Zelle, Cash App or cash in person. <strong>Payment is not collected on this page. All payments are final and non-refundable.</strong></p><p class="disclaimer">Optional: <a style="color:#e7b6ff" href="/.netlify/functions/sms-subscribe">Subscribe to Weslaco Venom text alerts</a>. Text consent is not required for registration.</p></form></section></main><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Register | Weslaco Venom Football</title><link rel="icon" href="/assets/venom-official-logo.webp"><link rel="stylesheet" href="/venom-theme.css"></head><body class="registration-page"><header class="site-header"><div class="shell nav-shell"><a class="brand-lockup" href="/" aria-label="Weslaco Venom home"><img src="/assets/venom-official-logo.webp" alt="Weslaco Venom Football"></a><nav aria-label="Main navigation"><a href="/#programs">Programs</a><a href="/apparel.html">Shop</a><a href="/texasports/">Texasports</a></nav><a class="button secondary nav-cta" href="/">Home</a></div></header><main class="shell register-main"><section class="register-intro"><div><p class="eyebrow">WINTER FOOTBALL</p><h1>RESERVE<br>YOUR SPOT.</h1><p>Complete the form below for each athlete. Only divisions with available spots can be selected.</p><div class="division-tags"><span>6U Co-ed 9v9</span><span>8U / 10U / 12U Boys 7v7</span><span>8U / 10U / 12U Girls 5v5</span><span>8U / 10U / 12U Big Man Challenge</span></div></div><div class="register-fees"><h2>Registration fees</h2><div><span>Venom uniform fee</span><strong>$50</strong></div><div><span>Texasports per division</span><strong>$50 <small>+ tax</small></strong></div><p>Paid separately. No payment collected on this page.</p><a href="/texasports/">Texasports registration instructions →</a></div></section><section class="form-shell"><form id="f"><div class="form-grid"><div><h2 class="heading">Parent / Guardian Information</h2><label for="guardian_name">Full Name *</label><input id="guardian_name" name="guardian_name" autocomplete="name" maxlength="120" required><label for="guardian_email">Email *</label><input id="guardian_email" name="guardian_email" type="email" autocomplete="email" required><label for="guardian_phone">Phone (Optional)</label><input id="guardian_phone" name="guardian_phone" type="tel" autocomplete="tel"></div><div><h2 class="heading">Player Information</h2><label for="divisions">Program &amp; Division *</label><select id="divisions" name="division_id" required><option value="">Loading available divisions…</option></select><label for="player_name">Player Full Name *</label><input id="player_name" name="player_name" maxlength="120" required><label for="player_birthdate">Date of Birth *</label><input id="player_birthdate" name="player_birthdate" type="date" required></div></div><button id="submit" class="submit" type="submit" disabled>RESERVE MY SPOT »</button><div id="message" role="status" aria-live="polite"></div><p class="disclaimer">Submitting this form reserves one available spot, subject to availability. The $50 Texasports registration fee is paid directly to Texasports. The $50 Venom uniform fee is paid through Zelle, Cash App or cash in person. <strong>Payment is not collected on this page. All payments are final and non-refundable.</strong></p><p class="disclaimer">Optional: <a style="color:#e7b6ff" href="/.netlify/functions/sms-subscribe">Subscribe to Weslaco Venom text alerts</a>. Text consent is not required for registration.</p></form></section></main><script>
 const select = document.querySelector('#divisions');
 const button = document.querySelector('#submit');
 const message = document.querySelector('#message');
@@ -107,3 +60,4 @@ document.querySelector('#f').onsubmit = async event => {
   }
 };
 </script></body></html>
+
