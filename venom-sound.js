@@ -67,10 +67,12 @@
   });
   ['play', 'playing', 'pause', 'ended', 'error'].forEach(event => audio.addEventListener(event, sync));
   audio.addEventListener('timeupdate', save);
-  function start() {
+  function start(fromGesture = false) {
     if (!preferred || !active) return;
+    // Safari must create/resume its audio graph inside a genuine user gesture.
+    if (appleMobile && !fromGesture && !context) return;
     prepareVolume();
-    if (pending || !audio.paused) { sync(); return; }
+    if (audible() || (!fromGesture && pending)) { sync(); return; }
     const attempt = ++intent;
     pending = true;
     audio.play().then(() => {
@@ -92,25 +94,30 @@
     sync();
   }
   button.addEventListener('click', () => {
-    if (audible() || pending) {
+    if (audible()) {
       preferred = false;
       set('localStorage', PREF, 'muted');
       stop();
     } else {
       preferred = true;
       set('localStorage', PREF, 'enabled');
-      start();
+      start(true);
     }
   });
   function intentionalInteraction(event) {
     if (!event.isTrusted || event.target.closest?.('#venom-sound-toggle')) return;
+    if (event.type === 'pointerup' && event.pointerType === 'mouse') return;
+    if (event.type === 'mousedown' && event.button !== 0) return;
     if (event.type === 'keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || ['Escape','Tab','Shift','Control','Alt','Meta'].includes(event.key))) return;
     const link = event.target.closest?.('a[href]');
     if (link && !allowed(new URL(link.href))) return;
-    if (!audible()) start();
+    if (!audible()) start(true);
   }
-  document.addEventListener('click', intentionalInteraction, true);
-  document.addEventListener('keydown', intentionalInteraction, true);
+  // Use activation events directly: touchend is essential on Mobile Safari,
+  // where click may arrive after the transient activation has expired.
+  for (const kind of ['touchend', 'pointerup', 'mousedown', 'click', 'keydown']) {
+    window.addEventListener(kind, intentionalInteraction, {capture: true, passive: true});
+  }
   window.addEventListener('pagehide', () => { active = false; stop(); });
   window.addEventListener('pageshow', event => {
     active = true;
@@ -119,7 +126,9 @@
       if (position >= 0) { try { audio.currentTime = position % audio.duration; } catch {} }
     }
     preferred = get('localStorage', PREF) !== 'muted';
-    if (preferred && get('sessionStorage', STARTED) === 'yes') start();
+    // Ask the browser to autoplay on entry where its policy allows it.
+    // If blocked, the next ordinary tap/click/key interaction retries.
+    if (preferred) start();
     else sync();
   });
   window.addEventListener('storage', event => {
