@@ -10,3 +10,13 @@
   outline: 3px solid #fff; outline-offset: 2px;
 }
 @media print { .video-wrap .venom-highlight-mute { display: none !important; } }
+
+.video-wrap .venom-highlight-play {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: 3; min-height: 48px; padding: 12px 18px; border: 1px solid #d3b9ee;
+  border-radius: 6px; background: #160d22ee; color: #fff;
+  font: 700 16px/1.2 system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 3px 15px #000a;
+}
+.video-wrap .venom-highlight-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media print { .video-wrap .venom-highlight-play { display: none !important; } }
