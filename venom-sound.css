@@ -1,0 +1,16 @@
+.venom-sound-toggle {
+  position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 90; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 10px 13px; border: 1px solid #b49acb; border-radius: 9px;
+  background: #160e20f5; color: #fff; box-shadow: 0 4px 18px #0009;
+  font: 700 13px/1.2 system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+.venom-sound-toggle svg { width: 22px; height: 22px; flex: none; }
+.venom-sound-toggle[data-sound="on"] { background: #3b1b57; border-color: #cbb3e2; }
+.venom-sound-toggle[data-sound="on"] .sound-slash,
+.venom-sound-toggle[data-sound="off"] .sound-waves { display: none; }
+.venom-sound-toggle:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#venom-background-audio { display: none; }
+#venom-highlight-video::-webkit-media-controls-mute-button,
+#venom-highlight-video::-webkit-media-controls-volume-slider { display: none !important; }
+@media print { .venom-sound-toggle { display: none !important; } }
